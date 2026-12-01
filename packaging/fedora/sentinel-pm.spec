@@ -47,8 +47,9 @@ echo 'python3dist(httpx)'
 %check
 %pyproject_check_import
 # The project's pytest addopts enable coverage reporting and an 85% floor;
-# the distribution build only needs the tests themselves.
-PYTHONPATH=%{buildroot}%{python3_sitelib} %pytest -o addopts=
+# its warning filters name classes that older distribution packages lack.
+# The distribution build only needs the tests themselves.
+PYTHONPATH=%{buildroot}%{python3_sitelib} %pytest -o addopts= -o filterwarnings=ignore
 
 %files -f %{pyproject_files}
 %license LICENSE
