@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+import sentinel_core.cgroups as cgroups
 from sentinel_core.models import ProcessInfo
 from sentinel_core.state import State
 
@@ -179,6 +180,16 @@ def fake_engine(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
 	monkeypatch.setenv("FAKE_ENGINE_STATE", str(state_dir))
 	monkeypatch.setenv("PATH", f"{engine_bin}{os.pathsep}{os.environ.get('PATH', '')}")
 	return state_dir
+
+
+@pytest.fixture
+def cgroup_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+	"""A fake cgroups v2 unified hierarchy the tests write their control files into."""
+	root = tmp_path / "cgroup"
+	root.mkdir()
+	(root / "cgroup.controllers").write_text("cpuset cpu io memory pids\n")
+	monkeypatch.setattr(cgroups, "CGROUP_ROOT", root)
+	return root
 
 
 def pytest_configure() -> None:

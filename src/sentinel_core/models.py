@@ -130,6 +130,30 @@ class DockerConfig:
 
 
 @dataclass
+class CgroupConfig:
+	"""cgroups v2 resource limits applied to a native process."""
+
+	cpus: float | None = None
+	memory_bytes: int | None = None
+	pids_limit: int | None = None
+
+	def to_dict(self) -> dict[str, Any]:
+		return {
+			"cpus": self.cpus,
+			"memory_bytes": self.memory_bytes,
+			"pids_limit": self.pids_limit,
+		}
+
+	@classmethod
+	def from_dict(cls, data: dict[str, Any]) -> Self:
+		return cls(
+			cpus=None if data.get("cpus") is None else float(data["cpus"]),
+			memory_bytes=None if data.get("memory_bytes") is None else int(data["memory_bytes"]),
+			pids_limit=None if data.get("pids_limit") is None else int(data["pids_limit"]),
+		)
+
+
+@dataclass
 class ProcessInfo:
 	id: int
 	pid: int
@@ -151,6 +175,7 @@ class ProcessInfo:
 	autoscale: AutoscaleConfig | None = None
 	env_file: str | None = None
 	docker: DockerConfig | None = None
+	cgroup: CgroupConfig | None = None
 	health_check: HealthCheckConfig | None = None
 	health_failures: int = 0
 	health_last_checked_at: str | None = None
@@ -184,6 +209,7 @@ class ProcessInfo:
 			"autoscale": self.autoscale.to_dict() if self.autoscale else None,
 			"env_file": self.env_file,
 			"docker": self.docker.to_dict() if self.docker else None,
+			"cgroup": self.cgroup.to_dict() if self.cgroup else None,
 			"health_check": self.health_check.to_dict() if self.health_check else None,
 			"health_failures": self.health_failures,
 			"health_last_checked_at": self.health_last_checked_at,
@@ -219,6 +245,7 @@ class ProcessInfo:
 			autoscale=AutoscaleConfig.from_dict(data["autoscale"]) if data.get("autoscale") is not None else None,
 			env_file=data.get("env_file"),
 			docker=DockerConfig.from_dict(data["docker"]) if data.get("docker") is not None else None,
+			cgroup=CgroupConfig.from_dict(data["cgroup"]) if data.get("cgroup") is not None else None,
 			health_check=HealthCheckConfig.from_dict(data["health_check"])
 			if data.get("health_check") is not None
 			else None,

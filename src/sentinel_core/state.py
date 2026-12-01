@@ -9,6 +9,7 @@ from urllib.parse import quote
 
 from .models import (
 	AutoscaleConfig,
+	CgroupConfig,
 	DockerConfig,
 	GroupInfo,
 	HealthCheckConfig,
@@ -29,6 +30,7 @@ __all__ = [
 	"STATE_DIR",
 	"STATE_FILE",
 	"AutoscaleConfig",
+	"CgroupConfig",
 	"DockerConfig",
 	"GroupInfo",
 	"HealthCheckConfig",

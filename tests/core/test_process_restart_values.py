@@ -6,7 +6,7 @@ from typing import cast
 import pytest
 
 import sentinel_core.process as process
-from sentinel_core.models import AutoscaleConfig, DockerConfig, HealthCheckConfig, ProcessInfo
+from sentinel_core.models import AutoscaleConfig, CgroupConfig, DockerConfig, HealthCheckConfig, ProcessInfo
 from sentinel_core.state import State
 
 
@@ -51,6 +51,7 @@ def record() -> ProcessInfo:
 		ionice_ioclass="best_effort",
 		ionice_value=2,
 		docker=DockerConfig(image="nginx", ports=["8080:80"], volumes=[], engine="podman"),
+		cgroup=CgroupConfig(cpus=1),
 	)
 
 
@@ -97,6 +98,7 @@ class TestRestartFromInfo:
 			"ionice_ioclass": "best_effort",
 			"ionice_value": 2,
 			"docker": record().docker,
+			"cgroup": record().cgroup,
 		}
 
 

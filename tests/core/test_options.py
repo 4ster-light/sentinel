@@ -2,7 +2,7 @@
 
 import pytest
 
-from sentinel_core.models import AutoscaleConfig, DockerConfig
+from sentinel_core.models import AutoscaleConfig, CgroupConfig, DockerConfig
 from sentinel_core.options import StartOptions, parse_autoscale_specs, parse_ionice_spec
 from sentinel_core.state import HealthCheckConfig
 
@@ -236,6 +236,48 @@ class TestDockerOptions:
 
 	def test_docker_config_is_none_without_an_image(self):
 		assert StartOptions(cmd="sleep 30").docker_config is None
+
+
+class TestResourceLimits:
+	def test_valid_limits_build_the_config(self):
+		options = StartOptions(cmd="sleep 10", cpus=1.5, memory="512M", pids_limit=100)
+
+		options.validate()
+
+		assert options.cgroup_config == CgroupConfig(cpus=1.5, memory_bytes=512 * 1024**2, pids_limit=100)
+
+	def test_without_limits_there_is_no_config(self):
+		assert StartOptions(cmd="sleep 10").cgroup_config is None
+
+	def test_cpus_must_be_positive(self):
+		options = StartOptions(cmd="sleep 10", cpus=0)
+
+		with pytest.raises(ValueError, match="--cpus must be greater than 0"):
+			options.validate()
+
+	def test_memory_must_parse(self):
+		options = StartOptions(cmd="sleep 10", memory="512X")
+
+		with pytest.raises(ValueError, match="invalid --memory"):
+			options.validate()
+
+	def test_pids_limit_must_be_at_least_one(self):
+		options = StartOptions(cmd="sleep 10", pids_limit=0)
+
+		with pytest.raises(ValueError, match="--pids-limit must be at least 1"):
+			options.validate()
+
+	@pytest.mark.parametrize(
+		"options",
+		[
+			StartOptions(cmd="sleep 30", docker_image="alpine", cpus=1),
+			StartOptions(cmd="sleep 30", docker_image="alpine", memory="512M"),
+			StartOptions(cmd="sleep 30", docker_image="alpine", pids_limit=5),
+		],
+	)
+	def test_limits_are_refused_with_docker(self, options):
+		with pytest.raises(ValueError, match="cannot be combined"):
+			options.validate()
 
 
 class TestAutoscaleSpecs:

@@ -41,6 +41,9 @@ PROCESS_KEYS = frozenset(
 		"depends_on",
 		"nice",
 		"ionice",
+		"cpus",
+		"memory",
+		"pids_limit",
 		"docker",
 	}
 )
@@ -228,6 +231,9 @@ def _process_options(path: Path, name: str, table: dict[str, Any]) -> StartOptio
 		depends_on=_string_list(path, name, table, "depends_on"),
 		nice=_optional_integer(path, name, table, "nice"),
 		ionice=_optional_string(path, name, table, "ionice"),
+		cpus=_optional_number(path, name, table, "cpus"),
+		memory=_optional_string(path, name, table, "memory"),
+		pids_limit=_optional_integer(path, name, table, "pids_limit"),
 		docker_image=image,
 		docker_ports=ports,
 		docker_volumes=volumes,
@@ -369,6 +375,7 @@ def _template(
 		autoscale=options.autoscale_config,
 		env_file=options.env_file,
 		docker=instance_docker,
+		cgroup=options.cgroup_config,
 		health_check=options.health_check,
 		startup_timeout_seconds=options.startup_timeout_seconds,
 		nice=options.nice,

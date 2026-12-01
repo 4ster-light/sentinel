@@ -162,7 +162,7 @@ pip install git+https://github.com/4ster-light/sentinel
 
 Run `sentinel run --help` to see process runtime options including `--user`,
 `--startup-timeout`, `--instances`, `--scale`, `--autoscale`, `--depends-on`,
-`--nice`, `--ionice`, and `--docker-image`.
+`--nice`, `--ionice`, `--docker-image`, `--cpus`, `--memory`, and `--pids-limit`.
 
 ## Process Management
 
@@ -253,6 +253,33 @@ How it works:
   `--cwd`. Those settings do not reach the container.
 - Images must contain a shell, because the command runs through `sh -c`.
 
+### Resource Limits
+
+Give a native process CPU, memory and process-count ceilings with cgroups:
+
+```bash
+# A worker that may use 1.5 CPU cores, 512M of memory and 20 processes
+sentinel run "python worker.py" --name worker --cpus 1.5 --memory 512M --pids-limit 20
+```
+
+How it works:
+
+- The flags are `--cpus`, `--memory` and `--pids-limit`. The config file keys
+  mirror them: `cpus`, `memory` and `pids_limit`.
+- `--cpus` sets a share of CPU time, for example `1.5`. `--memory` sets a
+  memory ceiling in bytes or with a K, M or G suffix, for example `512M`.
+  `--pids-limit` sets the maximum process count.
+- The limits land in `cpu.max`, `memory.max` and `pids.max` of a cgroups v2
+  leaf group. Sentinel reads its own cgroup from `/proc/self/cgroup`, creates a
+  `sentinel` group under it and one leaf group per process. `stop` removes the
+  leaf group, and a restart rebuilds it.
+- A limit needs a cgroups v2 unified hierarchy your user can write to. Most
+  terminal sessions do not have one. Run sentinel from a systemd unit with
+  `Delegate=yes`, or ask an admin to delegate the group sentinel runs in.
+  Without delegation the start fails with a clear error.
+- Limits apply to native processes only. `--docker-image` together with a
+  limit flag is refused, the same way as `--user` and `--nice`.
+
 ### Configuration File
 
 `sentinel up` starts every process from one configuration file. It looks
@@ -263,9 +290,9 @@ Every process lives under `[processes.<name>]` in TOML or under
 `processes.<name>` in YAML. The keys mirror the `run` flags: `restart`,
 `user`, `group`, `env_file`, `cwd`, `health_http`, `health_tcp`,
 `health_interval`, `health_timeout`, `health_failures`, `startup_timeout`,
-`instances`, `scale`, `autoscale`, `depends_on`, `nice`, `ionice`, and a
-`docker` table. `cmd` is required. A `name` key is rejected because the
-table key already names the process.
+`instances`, `scale`, `autoscale`, `depends_on`, `nice`, `ionice`, `cpus`,
+`memory`, `pids_limit`, and a `docker` table. `cmd` is required. A `name` key
+is rejected because the table key already names the process.
 
 TOML example:
 

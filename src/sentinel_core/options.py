@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from .cluster import ScaleSpec
-from .state import AutoscaleConfig, DockerConfig, HealthCheckConfig
+from .state import AutoscaleConfig, CgroupConfig, DockerConfig, HealthCheckConfig
 
 
 def parse_ionice_spec(raw: str | None) -> tuple[str | None, int | None]:
@@ -38,6 +38,27 @@ def parse_ionice_spec(raw: str | None) -> tuple[str | None, int | None]:
 			raise ValueError("ionice realtime priority must be between 0 and 7")
 		return "realtime", value
 	raise ValueError("invalid --ionice value (use idle, best-effort[:0-7], or realtime[:0-7])")
+
+
+_MEMORY_MULTIPLIERS = {"k": 1024, "m": 1024**2, "g": 1024**3}
+
+
+def parse_memory_spec(raw: str | None) -> int | None:
+	"""Parse a --memory value such as 512M into bytes."""
+	if raw is None:
+		return None
+	text = raw.strip().lower()
+	multiplier = 1
+	if text and text[-1] in _MEMORY_MULTIPLIERS:
+		multiplier = _MEMORY_MULTIPLIERS[text[-1]]
+		text = text[:-1]
+	try:
+		number = float(text)
+	except ValueError:
+		raise ValueError(f"invalid --memory value {raw!r}; use bytes or a K, M or G suffix") from None
+	if number <= 0:
+		raise ValueError(f"invalid --memory value {raw!r}; use bytes or a K, M or G suffix")
+	return int(number * multiplier)
 
 
 def parse_autoscale_specs(specs: Sequence[str]) -> AutoscaleConfig:
@@ -127,6 +148,9 @@ class StartOptions:
 	docker_ports: list[str] = field(default_factory=list)
 	docker_volumes: list[str] = field(default_factory=list)
 	docker_engine: str | None = None
+	cpus: float | None = None
+	memory: str | None = None
+	pids_limit: int | None = None
 
 	def validate(self) -> None:
 		"""Raise ValueError describing the first invalid option."""
@@ -167,6 +191,13 @@ class StartOptions:
 			raise ValueError("--nice must be between -20 and 19")
 		if self.ionice is not None:
 			parse_ionice_spec(self.ionice)
+
+		if self.cpus is not None and self.cpus <= 0:
+			raise ValueError("--cpus must be greater than 0")
+		if self.memory is not None:
+			parse_memory_spec(self.memory)
+		if self.pids_limit is not None and self.pids_limit < 1:
+			raise ValueError("--pids-limit must be at least 1")
 		if self.health_http and self.health_tcp:
 			raise ValueError("Use only one of --health-http or --health-tcp")
 		if self.health_interval <= 0:
@@ -183,6 +214,9 @@ class StartOptions:
 				("--nice", self.nice),
 				("--ionice", self.ionice),
 				("--cwd", self.cwd),
+				("--cpus", self.cpus),
+				("--memory", self.memory),
+				("--pids-limit", self.pids_limit),
 			)
 			for flag, value in host_only:
 				if value is not None:
@@ -219,6 +253,17 @@ class StartOptions:
 			ports=list(self.docker_ports),
 			volumes=list(self.docker_volumes),
 			engine=self.docker_engine,
+		)
+
+	@property
+	def cgroup_config(self) -> CgroupConfig | None:
+		"""cgroups v2 limits for the process, or None when it runs unlimited."""
+		if self.cpus is None and self.memory is None and self.pids_limit is None:
+			return None
+		return CgroupConfig(
+			cpus=self.cpus,
+			memory_bytes=parse_memory_spec(self.memory),
+			pids_limit=self.pids_limit,
 		)
 
 	@property

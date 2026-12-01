@@ -6,7 +6,7 @@ import pytest
 
 from sentinel_core.cluster import ScaleSpec
 from sentinel_core.config import ConfigError, _template, load_config
-from sentinel_core.models import DockerConfig
+from sentinel_core.models import CgroupConfig, DockerConfig
 from sentinel_core.options import StartOptions
 from sentinel_core.state import HealthCheckConfig
 
@@ -33,6 +33,9 @@ startup_timeout = 30
 instances = 2
 nice = 5
 ionice = "best-effort:2"
+cpus = 1.5
+memory = "512M"
+pids_limit = 50
 """
 
 
@@ -58,6 +61,9 @@ class TestProcessOptions:
 			instances=2,
 			nice=5,
 			ionice="best-effort:2",
+			cpus=1.5,
+			memory="512M",
+			pids_limit=50,
 		)
 
 	def test_applies_the_documented_defaults(self, tmp_path: Path) -> None:
@@ -130,6 +136,13 @@ docker = { image = "nginx:alpine", ports = ["8080:80"], volumes = ["data:/data"]
 
 		assert options == StartOptions(cmd="nginx", name="box", docker_image="nginx")
 
+	def test_limits_are_refused_with_docker(self, tmp_path: Path) -> None:
+		content = '[processes.box]\ncmd = "nginx"\ncpus = 1.5\ndocker = { image = "nginx" }\n'
+		path = write_config(tmp_path, content)
+
+		with pytest.raises(ConfigError, match="cannot be combined with --cpus"):
+			load_config(path)
+
 
 class TestTemplate:
 	def test_builds_a_host_process(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -148,6 +161,7 @@ class TestTemplate:
 			startup_timeout_seconds=30.0,
 			nice=5,
 			ionice="best-effort:2",
+			cpus=1.5,
 			depends_on=["db"],
 		)
 
@@ -172,6 +186,7 @@ class TestTemplate:
 		assert info.autoscale is None
 		assert info.env_file == ".env"
 		assert info.docker is None
+		assert info.cgroup == CgroupConfig(cpus=1.5)
 		assert info.health_check == HealthCheckConfig(
 			kind="http",
 			target="http://localhost:8000/health",
