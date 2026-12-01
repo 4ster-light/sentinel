@@ -30,6 +30,7 @@ belongs in `sentinel_cli`; the browser-facing dashboard belongs in
 | `cluster.py` | Cluster instance naming, scale ranges and resize operations |
 | `autoscale.py` | Cluster autoscaling: load thresholds, hysteresis and the daemon's resize pass |
 | `docker.py` | Container engine resolution and the run-line and stop-command builders for docker-backed processes |
+| `cgroups.py` | cgroups v2 leaf groups and the limit files for native processes |
 | `process.py` | Spawning, stopping (whole process group), restarting, priority, and batch operations |
 | `restart_monitor.py` | The restart engine: a single scan pass shared by the daemon loop and the lazy CLI check |
 | `health.py` | HTTP/TCP health probes and scheduling decisions |

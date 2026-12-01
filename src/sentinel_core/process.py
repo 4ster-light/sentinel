@@ -12,12 +12,14 @@ from typing import Any, Protocol, cast
 
 import psutil
 
+from .cgroups import apply_limits, remove_group
 from .dependencies import start_order, stop_order
 from .docker import STOP_GRACE_SECONDS, build_stop_command, resolve_engine
 from .env import build_process_environment
 from .logs import rotate_process_logs
 from .state import (
 	AutoscaleConfig,
+	CgroupConfig,
 	DockerConfig,
 	HealthCheckConfig,
 	ProcessInfo,
@@ -373,6 +375,7 @@ def start_process(
 	cluster_max: int | None = None,
 	autoscale: AutoscaleConfig | None = None,
 	docker: DockerConfig | None = None,
+	cgroup: CgroupConfig | None = None,
 	process_id: int | None = None,
 	base_env: dict[str, str] | None = None,
 ) -> ProcessInfo:
@@ -385,6 +388,9 @@ def start_process(
 	group_info = state.get_group(group) if group else None
 	if group and group_info is None:
 		raise ValueError(f"Group '{group}' does not exist")
+
+	if cgroup is not None and docker is not None:
+		raise ValueError("cgroup limits cannot be combined with a container")
 
 	# Generate name from command if not provided
 	if name is None:
@@ -473,6 +479,9 @@ def start_process(
 		if priority_warnings is not None:
 			priority_warnings.extend(prio_warnings)
 
+		if cgroup is not None:
+			apply_limits(name, pid, cgroup)
+
 		if startup_timeout_seconds is not None and startup_timeout_seconds > 0:
 			_wait_startup_or_fail(proc, startup_timeout_seconds)
 		info = ProcessInfo(
@@ -498,6 +507,7 @@ def start_process(
 			env=env or {},
 			env_file=env_file,
 			docker=docker,
+			cgroup=cgroup,
 			health_check=health_check,
 			startup_timeout_seconds=startup_timeout_seconds,
 			nice=nice,
@@ -510,6 +520,8 @@ def start_process(
 	except BaseException:
 		if proc is not None:
 			_terminate_pid_if_alive(proc.pid, force=True)
+		if cgroup is not None:
+			remove_group(name)
 		raise
 
 
@@ -565,6 +577,9 @@ def stop_process(state: State, id_or_name: int | str, force: bool = False) -> Pr
 				_terminate_pid_if_alive(info.pid, force=force)
 	except (OSError, psutil.Error) as e:
 		raise ValueError(f"Failed to stop process '{info.name}': {e}") from e
+
+	if info.cgroup is not None:
+		remove_group(info.name)
 	info.stopped = True
 	state.add_process(info)
 	return info
@@ -595,6 +610,7 @@ def restart_from_info(state: State, info: ProcessInfo) -> ProcessInfo:
 		ionice_ioclass=info.ionice_ioclass,
 		ionice_value=info.ionice_value,
 		docker=info.docker,
+		cgroup=info.cgroup,
 	)
 
 
@@ -659,6 +675,9 @@ def cleanup_dead_processes(state: State) -> list[ProcessInfo]:
 			continue
 		if proc is None:
 			state.remove_process(info.id)
+
+			if info.cgroup is not None:
+				remove_group(info.name)
 			dead.append(info)
 		elif legacy:
 			state.add_process(info)

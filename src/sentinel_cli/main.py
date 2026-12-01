@@ -155,6 +155,18 @@ def register_main_commands(app: typer.Typer) -> None:
 			str | None,
 			typer.Option("--docker-engine", help="Container engine to use: docker or podman"),
 		] = None,
+		cpus: Annotated[
+			float | None,
+			typer.Option("--cpus", help="CPU share for the process, for example 1.5"),
+		] = None,
+		memory: Annotated[
+			str | None,
+			typer.Option("--memory", help="Memory ceiling for the process, for example 512M"),
+		] = None,
+		pids_limit: Annotated[
+			int | None,
+			typer.Option("--pids-limit", help="Maximum process count inside the process"),
+		] = None,
 	) -> None:
 		"""Start a background process"""
 		state = load_state()
@@ -203,6 +215,9 @@ def register_main_commands(app: typer.Typer) -> None:
 			docker_ports=docker_ports or [],
 			docker_volumes=docker_volumes or [],
 			docker_engine=docker_engine,
+			cpus=cpus,
+			memory=memory,
+			pids_limit=pids_limit,
 		)
 
 		try:
@@ -215,6 +230,7 @@ def register_main_commands(app: typer.Typer) -> None:
 		ionice_ioclass, ionice_value = options.ionice_spec()
 		autoscale_config = options.autoscale_config
 		docker_config = options.docker_config
+		cgroup_config = options.cgroup_config
 		base_name = name or command_name.split("/")[-1]
 		if docker_config is not None and name is None:
 			base_name = docker_config.image.split("/")[-1].split(":")[0]
@@ -273,6 +289,7 @@ def register_main_commands(app: typer.Typer) -> None:
 					cluster_max=scale_spec.max_instances if scale_spec else None,
 					autoscale=autoscale_config,
 					docker=instance_docker,
+					cgroup=cgroup_config,
 					priority_warnings=priority_notes,
 				)
 				started_infos.append(info)

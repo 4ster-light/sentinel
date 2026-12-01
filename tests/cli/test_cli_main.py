@@ -7,6 +7,8 @@ from rich.text import Text
 from typer.testing import CliRunner
 
 from sentinel_cli import app
+from sentinel_core.cgroups import group_dir
+from sentinel_core.models import CgroupConfig
 from sentinel_core.options import parse_ionice_spec
 from sentinel_core.process import start_process
 from sentinel_core.state import State
@@ -240,6 +242,32 @@ class TestMainCommands:
 
 		assert result.exit_code != 0
 		assert "--autoscale-cooldown" in result.stderr
+
+	def test_run_command_applies_the_limits(self, state: State, cgroup_root):
+		result = runner.invoke(
+			app,
+			["run", "sleep", "5", "--name", "limited", "--cpus", "1", "--memory", "512M", "--pids-limit", "5"],
+		)
+
+		assert result.exit_code == 0, result.output
+
+		info = State().find_process_by_name("limited")
+		assert info is not None
+		assert info.cgroup == CgroupConfig(cpus=1.0, memory_bytes=512 * 1024**2, pids_limit=5)
+		leaf = group_dir("limited")
+		assert (leaf / "cpu.max").read_text(encoding="utf-8") == "100000 100000"
+
+	def test_run_command_rejects_limits_with_docker(self, state: State):
+		result = runner.invoke(app, ["run", "sleep", "5", "--name", "boxed", "--docker-image", "alpine", "--cpus", "1"])
+
+		assert result.exit_code != 0
+		assert "--docker-image cannot be combined with --cpus" in result.stderr
+
+	def test_run_command_rejects_invalid_memory(self, state: State):
+		result = runner.invoke(app, ["run", "sleep", "5", "--name", "memspec", "--memory", "512X"])
+
+		assert result.exit_code != 0
+		assert "invalid --memory" in result.stderr
 
 	def test_list_command_empty(self):
 		"""Test list command with no processes"""
