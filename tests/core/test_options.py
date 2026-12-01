@@ -252,7 +252,7 @@ class TestResourceLimits:
 	def test_cpus_must_be_positive(self):
 		options = StartOptions(cmd="sleep 10", cpus=0)
 
-		with pytest.raises(ValueError, match="--cpus must be greater than 0"):
+		with pytest.raises(ValueError, match=r"^--cpus must be greater than 0$"):
 			options.validate()
 
 	def test_memory_must_parse(self):
@@ -264,19 +264,24 @@ class TestResourceLimits:
 	def test_pids_limit_must_be_at_least_one(self):
 		options = StartOptions(cmd="sleep 10", pids_limit=0)
 
-		with pytest.raises(ValueError, match="--pids-limit must be at least 1"):
+		with pytest.raises(ValueError, match=r"^--pids-limit must be at least 1$"):
 			options.validate()
 
+	def test_pids_limit_of_one_is_valid(self):
+		options = StartOptions(cmd="sleep 10", pids_limit=1)
+
+		options.validate()
+
 	@pytest.mark.parametrize(
-		"options",
+		("options", "flag"),
 		[
-			StartOptions(cmd="sleep 30", docker_image="alpine", cpus=1),
-			StartOptions(cmd="sleep 30", docker_image="alpine", memory="512M"),
-			StartOptions(cmd="sleep 30", docker_image="alpine", pids_limit=5),
+			(StartOptions(cmd="sleep 30", docker_image="alpine", cpus=1), "--cpus"),
+			(StartOptions(cmd="sleep 30", docker_image="alpine", memory="512M"), "--memory"),
+			(StartOptions(cmd="sleep 30", docker_image="alpine", pids_limit=5), "--pids-limit"),
 		],
 	)
-	def test_limits_are_refused_with_docker(self, options):
-		with pytest.raises(ValueError, match="cannot be combined"):
+	def test_limits_are_refused_with_docker(self, options, flag):
+		with pytest.raises(ValueError, match=rf"^--docker-image cannot be combined with {flag}$"):
 			options.validate()
 
 

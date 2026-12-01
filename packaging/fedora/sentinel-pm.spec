@@ -12,7 +12,7 @@
 %global archive_name sentinel-%{version}
 
 Name:           sentinel-pm
-Version:        0.3.3
+Version:        0.3.4
 Release:        1%{?dist}
 Summary:        A lightweight, language-agnostic, process orchestrator with advanced features for developers and DevOps
 
@@ -56,6 +56,8 @@ PYTHONPATH=%{buildroot}%{python3_sitelib} %pytest -o addopts=
 %{_bindir}/sentinel
 
 %changelog
+* Tue Dec 01 2026 4ster-light <me@4ster.dev> - 0.3.4-1
+- Update to 0.3.4: cgroups resource limits for native processes, plus secrets management for configuration commands.
 * Wed Nov 25 2026 4ster-light <me@4ster.dev> - 0.3.3-1
 - Update to 0.3.3: dashboard live updates and control actions, plus custom scaling policies with per-policy cooldown and step.
 * Mon Nov 23 2026 4ster-light <me@4ster.dev> - 0.3.2-1

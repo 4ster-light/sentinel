@@ -256,6 +256,9 @@ class TestErrorMessages:
 			('[processes.api]\ncmd = "x"\ndocker = { image = "y", engine = 5 }\n', "'docker.engine' must be a string"),
 			('[processes.api]\ncmd = "x"\ndocker = { image = "y", bogus = 1 }\n', "unknown docker key 'bogus'"),
 			('[processes.api]\ncmd = "x"\nsecrets_file = "y"\n', "unknown key 'secrets_file'"),
+			('[processes.api]\ncmd = "x"\ncpus = "bad"\n', "'cpus' must be a number"),
+			('[processes.api]\ncmd = "x"\nmemory = 5\n', "'memory' must be a string"),
+			('[processes.api]\ncmd = "x"\npids_limit = "x"\n', "'pids_limit' must be an integer"),
 		],
 	)
 	def test_process_errors_cite_the_file_and_the_process(self, tmp_path: Path, content: str, message: str) -> None:
