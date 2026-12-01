@@ -12,6 +12,48 @@ from sentinel_core.process import cleanup_dead_processes, restart_process, start
 from sentinel_core.state import State
 
 
+def write_cgroup_file(tmp_path, content):
+	path = tmp_path / "self.cgroup"
+	path.write_text(content)
+	return path
+
+
+def alt_cgroup_root(tmp_path):
+	alt = tmp_path / "alt-cgroup"
+	alt.mkdir()
+	(alt / "cgroup.controllers").write_text("cpu io memory pids\n")
+	return alt
+
+
+class TestOwnCgroupDir:
+	def test_parses_the_v2_line(self, tmp_path):
+		cgroup_file = write_cgroup_file(tmp_path, "0::/user.slice/session-1\n")
+
+		assert own_cgroup_dir(tmp_path, cgroup_file=cgroup_file) == tmp_path / "user.slice" / "session-1"
+
+	def test_skips_v1_and_short_lines(self, tmp_path):
+		cgroup_file = write_cgroup_file(tmp_path, "12:devices:/foo\ngarbage\n0::/real\n")
+
+		assert own_cgroup_dir(tmp_path, cgroup_file=cgroup_file) == tmp_path / "real"
+
+	def test_keeps_colons_and_a_leading_x_in_the_path(self, tmp_path):
+		cgroup_file = write_cgroup_file(tmp_path, "0::/Xapp:two\n")
+
+		assert own_cgroup_dir(tmp_path, cgroup_file=cgroup_file) == tmp_path / "Xapp:two"
+
+	def test_reports_a_file_without_a_v2_line(self, tmp_path):
+		cgroup_file = write_cgroup_file(tmp_path, "12:devices:/foo\n")
+
+		with pytest.raises(ValueError, match="cannot find the caller's cgroup in /proc/self/cgroup") as excinfo:
+			own_cgroup_dir(tmp_path, cgroup_file=cgroup_file)
+
+		assert str(excinfo.value) == "cannot find the caller's cgroup in /proc/self/cgroup"
+
+	def test_reports_an_unreadable_file(self, tmp_path):
+		with pytest.raises(ValueError, match="cannot read /proc/self/cgroup"):
+			own_cgroup_dir(tmp_path, cgroup_file=tmp_path / "absent.cgroup")
+
+
 class TestParseMemorySpec:
 	def test_none(self):
 		assert parse_memory_spec(None) is None
@@ -47,6 +89,11 @@ class TestGroupDir:
 
 		with pytest.raises(ValueError, match="cgroups v2"):
 			group_dir("web")
+
+	def test_uses_the_given_root_over_the_default(self, cgroup_root, tmp_path):
+		alt_root = alt_cgroup_root(tmp_path)
+
+		assert group_dir("web", root=alt_root) == own_cgroup_dir(alt_root) / "sentinel" / "web"
 
 
 class TestLimitsFiles:
@@ -97,6 +144,13 @@ class TestApplyLimits:
 		with pytest.raises(ValueError, match="cannot apply cgroup limits"):
 			apply_limits("web", 2, CgroupConfig(cpus=1, memory_bytes=1024))
 
+	def test_uses_the_given_root_over_the_default(self, cgroup_root, tmp_path):
+		alt_root = alt_cgroup_root(tmp_path)
+
+		leaf = apply_limits("web", 4242, CgroupConfig(cpus=1), root=alt_root)
+
+		assert leaf == group_dir("web", root=alt_root)
+
 
 class TestRemoveGroup:
 	def test_removes_an_empty_leaf(self, cgroup_root):
@@ -117,11 +171,29 @@ class TestRemoveGroup:
 		monkeypatch.setattr(cgroups, "own_cgroup_dir", broken_own_dir)
 		remove_group("web")
 
+	def test_uses_the_given_root_over_the_default(self, cgroup_root, tmp_path):
+		alt_root = alt_cgroup_root(tmp_path)
+		leaf = apply_limits("web", 4242, CgroupConfig(cpus=1), root=alt_root)
+
+		remove_group("web", root=alt_root)
+
+		assert not leaf.exists()
+
 	def test_a_busy_group_is_tolerated(self, cgroup_root):
 		apply_limits("web", 4242, CgroupConfig(cpus=1))
 		(group_dir("web") / "child").mkdir()
 
 		leaf = group_dir("web")
+		remove_group("web")
+
+		assert leaf.exists()
+
+	def test_tolerates_an_unlinkable_control_file(self, cgroup_root):
+		apply_limits("web", 4242, CgroupConfig(cpus=1))
+		leaf = group_dir("web")
+		(leaf / "cpu.max").unlink(missing_ok=True)
+		(leaf / "cpu.max").mkdir()
+
 		remove_group("web")
 
 		assert leaf.exists()

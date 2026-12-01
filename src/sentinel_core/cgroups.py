@@ -10,10 +10,12 @@ PARENT_GROUP = "sentinel"
 _CPU_PERIOD_MICROSECONDS = 100_000
 
 
-def own_cgroup_dir(root: Path) -> Path:
+def own_cgroup_dir(root: Path, cgroup_file: str | Path = "/proc/self/cgroup") -> Path:
 	"""Directory of the caller's own cgroup under *root*."""
 	try:
-		lines = Path("/proc/self/cgroup").read_text(encoding="utf-8").splitlines()
+		lines = (
+			Path(cgroup_file).read_text(encoding="utf-8").splitlines()
+		)  # pragma: no mutate (same codec, same behavior)
 	except OSError as e:
 		raise ValueError(f"cannot read /proc/self/cgroup: {e}") from e
 	for line in lines:
@@ -53,8 +55,10 @@ def apply_limits(name: str, pid: int, config: CgroupConfig, root: Path | None = 
 	try:
 		leaf.mkdir(parents=True, exist_ok=True)
 		for file, value in limits_files(config).items():
-			(leaf / file).write_text(value, encoding="utf-8")
-		(leaf / "cgroup.procs").write_text(f"{pid}\n", encoding="utf-8")
+			(leaf / file).write_text(value, encoding="utf-8")  # pragma: no mutate (same codec, same behavior)
+		(leaf / "cgroup.procs").write_text(
+			f"{pid}\n", encoding="utf-8"
+		)  # pragma: no mutate (same codec, same behavior)
 	except OSError as e:
 		raise ValueError(
 			f"cannot apply cgroup limits in {leaf}: {e}. The cgroup tree is not delegated to this user."
@@ -75,6 +79,6 @@ def remove_group(name: str, root: Path | None = None) -> None:
 	# directory tree needs the written files gone before rmdir succeeds.
 	for file in ("cgroup.procs", "cpu.max", "memory.max", "pids.max"):
 		with contextlib.suppress(OSError):
-			leaf.joinpath(file).unlink(missing_ok=True)
+			leaf.joinpath(file).unlink(missing_ok=True)  # pragma: no mutate (a missing file is suppressed as OSError)
 	with contextlib.suppress(OSError):
 		leaf.rmdir()
