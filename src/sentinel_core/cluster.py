@@ -107,6 +107,7 @@ def _start_instance(state: State, template: ProcessInfo, name: str, index: int) 
 		user=template.user,
 		env=template.env,
 		env_file=template.env_file,
+		secrets_file=template.secrets_file,
 		cwd=template.cwd,
 		health_check=template.health_check,
 		startup_timeout_seconds=template.startup_timeout_seconds,

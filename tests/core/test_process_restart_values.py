@@ -52,6 +52,7 @@ def record() -> ProcessInfo:
 		ionice_value=2,
 		docker=DockerConfig(image="nginx", ports=["8080:80"], volumes=[], engine="podman"),
 		cgroup=CgroupConfig(cpus=1),
+		secrets_file="/srv/secrets.env",
 	)
 
 
@@ -99,6 +100,7 @@ class TestRestartFromInfo:
 			"ionice_value": 2,
 			"docker": record().docker,
 			"cgroup": record().cgroup,
+			"secrets_file": record().secrets_file,
 		}
 
 

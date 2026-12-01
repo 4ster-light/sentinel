@@ -15,7 +15,7 @@ import psutil
 from .cgroups import apply_limits, remove_group
 from .dependencies import start_order, stop_order
 from .docker import STOP_GRACE_SECONDS, build_stop_command, resolve_engine
-from .env import build_process_environment
+from .env import build_process_environment, missing_references
 from .logs import rotate_process_logs
 from .state import (
 	AutoscaleConfig,
@@ -360,6 +360,7 @@ def start_process(
 	user: str | None = None,
 	env: dict[str, str] | None = None,
 	env_file: str | None = None,
+	secrets_file: str | None = None,
 	cwd: str | None = None,
 	health_check: HealthCheckConfig | None = None,
 	startup_timeout_seconds: float | None = None,
@@ -385,6 +386,7 @@ def start_process(
 
 	process_cwd = str(Path(cwd or os.getcwd()).resolve())
 	env_file = str(Path(env_file).resolve()) if env_file else None
+	secrets_file = str(Path(secrets_file).resolve()) if secrets_file else None
 	group_info = state.get_group(group) if group else None
 	if group and group_info is None:
 		raise ValueError(f"Group '{group}' does not exist")
@@ -431,8 +433,14 @@ def start_process(
 		group_env_file=group_info.env_file if group_info else None,
 		process_env=env,
 		process_env_file=env_file,
+		secrets_env_file=secrets_file,
 	)
 
+	missing = missing_references(command, process_env)
+	if missing:
+		raise ValueError(
+			f"process '{name}' references ${{{missing[0]}}} but the environment and the secrets file do not set it"
+		)
 	extra_groups = _build_extra_groups(resolved_gid, resolved_group_ids)
 
 	started_at = datetime.now().isoformat()
@@ -506,6 +514,7 @@ def start_process(
 			stderr_log=str(stderr_path),
 			env=env or {},
 			env_file=env_file,
+			secrets_file=secrets_file,
 			docker=docker,
 			cgroup=cgroup,
 			health_check=health_check,
@@ -603,6 +612,7 @@ def restart_from_info(state: State, info: ProcessInfo) -> ProcessInfo:
 		user=info.user,
 		env=info.env,
 		env_file=info.env_file,
+		secrets_file=info.secrets_file,
 		cwd=info.cwd,
 		health_check=info.health_check,
 		startup_timeout_seconds=info.startup_timeout_seconds,

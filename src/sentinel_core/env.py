@@ -60,6 +60,14 @@ def load_env_file(file_path: str | Path) -> dict[str, str]:
 		raise ValueError(f"Failed to load environment file {path}: {e}") from e
 
 
+_REFERENCE_PATTERN = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def missing_references(text: str, values: dict[str, str]) -> list[str]:
+	"""Names referenced with ${NAME} in *text* that have no value in *values*."""
+	return sorted({name for name in _REFERENCE_PATTERN.findall(text) if name not in values})
+
+
 def find_global_env_files() -> list[Path]:
 	env_files: list[Path] = []
 
@@ -93,6 +101,7 @@ def build_process_environment(
 	group_env_file: str | Path | None = None,
 	process_env: dict[str, str] | None = None,
 	process_env_file: str | Path | None = None,
+	secrets_env_file: str | Path | None = None,
 	override_env: dict[str, str] | None = None,
 ) -> dict[str, str]:
 	"""
@@ -103,7 +112,8 @@ def build_process_environment(
 	4. Group env file (if specified)
 	5. Process env vars dict
 	6. Process env file (if specified)
-	7. Override env vars (highest priority)
+	7. Secrets file (if specified)
+	8. Override env vars (highest priority)
 	"""
 
 	env_dicts: list[dict[str, str] | None] = []
@@ -141,6 +151,13 @@ def build_process_environment(
 			env_dicts.append(load_env_file(process_env_file))
 		except (FileNotFoundError, ValueError) as e:
 			raise ValueError(f"Cannot load process env file: {e}") from e
+
+	# Add secrets file
+	if secrets_env_file:
+		try:
+			env_dicts.append(load_env_file(secrets_env_file))
+		except (FileNotFoundError, ValueError) as e:
+			raise ValueError(f"Cannot load secrets file: {e}") from e
 
 	# Add override env (highest priority)
 	if override_env:

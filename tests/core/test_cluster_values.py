@@ -88,6 +88,7 @@ class TestStartInstance:
 		template.autoscale = AutoscaleConfig(cpu_high=80.0, cpu_low=40.0)
 		template.docker = DockerConfig(image="nginx", ports=[], volumes=[], engine="docker")
 		template.cgroup = CgroupConfig(cpus=1)
+		template.secrets_file = "/srv/secrets.env"
 		state = fake_state([])
 
 		assert cluster._start_instance(state, template, "web-2", 2) is sentinel
@@ -116,6 +117,7 @@ class TestStartInstance:
 			"autoscale": template.autoscale,
 			"docker": template.docker,
 			"cgroup": template.cgroup,
+			"secrets_file": template.secrets_file,
 		}
 
 

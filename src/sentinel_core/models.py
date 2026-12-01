@@ -174,6 +174,7 @@ class ProcessInfo:
 	cluster_max: int | None = None
 	autoscale: AutoscaleConfig | None = None
 	env_file: str | None = None
+	secrets_file: str | None = None
 	docker: DockerConfig | None = None
 	cgroup: CgroupConfig | None = None
 	health_check: HealthCheckConfig | None = None
@@ -208,6 +209,7 @@ class ProcessInfo:
 			"cluster_max": self.cluster_max,
 			"autoscale": self.autoscale.to_dict() if self.autoscale else None,
 			"env_file": self.env_file,
+			"secrets_file": self.secrets_file,
 			"docker": self.docker.to_dict() if self.docker else None,
 			"cgroup": self.cgroup.to_dict() if self.cgroup else None,
 			"health_check": self.health_check.to_dict() if self.health_check else None,
@@ -244,6 +246,7 @@ class ProcessInfo:
 			cluster_max=data.get("cluster_max"),
 			autoscale=AutoscaleConfig.from_dict(data["autoscale"]) if data.get("autoscale") is not None else None,
 			env_file=data.get("env_file"),
+			secrets_file=data.get("secrets_file"),
 			docker=DockerConfig.from_dict(data["docker"]) if data.get("docker") is not None else None,
 			cgroup=CgroupConfig.from_dict(data["cgroup"]) if data.get("cgroup") is not None else None,
 			health_check=HealthCheckConfig.from_dict(data["health_check"])

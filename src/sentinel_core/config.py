@@ -69,8 +69,11 @@ def load_config(path: Path) -> dict[str, StartOptions]:
 	if not isinstance(data, dict) or not isinstance(data.get("processes"), dict):
 		raise ConfigError(f"{path}: must define a 'processes' table")
 	for root_key in data:
-		if root_key != "processes":
+		if root_key not in ("processes", "secrets_file"):
 			raise ConfigError(f"{path}: unknown root key '{root_key}'")
+	secrets_file = data.get("secrets_file")
+	if secrets_file is not None and not isinstance(secrets_file, str):
+		raise ConfigError(f"{path}: 'secrets_file' must be a string")
 	processes: dict[str, Any] = data["processes"]
 	if not processes:
 		raise ConfigError(f"{path}: 'processes' must define at least one process")
@@ -79,7 +82,7 @@ def load_config(path: Path) -> dict[str, StartOptions]:
 	for name, table in processes.items():
 		if not isinstance(table, dict):
 			raise ConfigError(f"{path}: process '{name}' must be a table")
-		options = _process_options(path, name, table)
+		options = _process_options(path, name, table, secrets_file)
 		try:
 			options.validate()
 		except ValueError as e:
@@ -199,7 +202,7 @@ def _parse(path: Path) -> Any:
 	raise ConfigError(f"Unsupported configuration format '{suffix}'; use .toml, .yaml or .yml")
 
 
-def _process_options(path: Path, name: str, table: dict[str, Any]) -> StartOptions:
+def _process_options(path: Path, name: str, table: dict[str, Any], secrets_file: str | None) -> StartOptions:
 	if "name" in table:
 		raise _cited(path, name, "'name' is not allowed; the table key already names the process")
 	for key in table:
@@ -218,6 +221,7 @@ def _process_options(path: Path, name: str, table: dict[str, Any]) -> StartOptio
 		user=_optional_string(path, name, table, "user"),
 		group=_optional_string(path, name, table, "group"),
 		env_file=_optional_string(path, name, table, "env_file"),
+		secrets_file=secrets_file,
 		cwd=_optional_string(path, name, table, "cwd"),
 		health_http=_optional_string(path, name, table, "health_http"),
 		health_tcp=_optional_string(path, name, table, "health_tcp"),
@@ -374,6 +378,7 @@ def _template(
 		cluster_max=scale_spec.max_instances if scale_spec is not None else None,
 		autoscale=options.autoscale_config,
 		env_file=options.env_file,
+		secrets_file=options.secrets_file,
 		docker=instance_docker,
 		cgroup=options.cgroup_config,
 		health_check=options.health_check,

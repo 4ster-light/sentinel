@@ -129,6 +129,7 @@ class StartOptions:
 	user: str | None = None
 	group: str | None = None
 	env_file: str | None = None
+	secrets_file: str | None = None
 	cwd: str | None = None
 	health_http: str | None = None
 	health_tcp: str | None = None

@@ -137,6 +137,27 @@ class TestBuildProcessEnvironment:
 		with pytest.raises(ValueError, match="Cannot load process env file"):
 			env.build_process_environment(system_env=False, global_env_files=False, process_env_file=path)
 
+	def test_secrets_override_the_process_file(self, tmp_path: Path) -> None:
+		process_file = tmp_path / "process.env"
+		process_file.write_text("A=process-file\nC=process-file\n")
+		secrets_file = tmp_path / "secrets.env"
+		secrets_file.write_text("A=secret\nB=secret\n")
+
+		result = env.build_process_environment(
+			system_env=False,
+			global_env_files=False,
+			process_env_file=process_file,
+			secrets_env_file=secrets_file,
+		)
+
+		assert result == {"A": "secret", "B": "secret", "C": "process-file"}
+
+	def test_reports_a_secrets_file_error(self, tmp_path: Path) -> None:
+		path = tmp_path / "absent.env"
+
+		with pytest.raises(ValueError, match="Cannot load secrets file"):
+			env.build_process_environment(system_env=False, global_env_files=False, secrets_env_file=path)
+
 	def test_ignores_an_unreadable_global_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 		home = tmp_path / "home"
 		(home / ".sentinel").mkdir(parents=True)
@@ -145,3 +166,16 @@ class TestBuildProcessEnvironment:
 		monkeypatch.chdir(tmp_path)
 
 		assert env.build_process_environment(system_env=False) == {}
+
+
+class TestMissingReferences:
+	def test_reports_only_names_without_a_value(self) -> None:
+		assert env.missing_references("echo ${A} ${B}", {"A": "1"}) == ["B"]
+
+	def test_deduplicates_and_sorts(self) -> None:
+		assert env.missing_references("${B} ${A} ${B}", {}) == ["A", "B"]
+
+	def test_ignores_other_dollar_and_brace_forms(self) -> None:
+		text = "echo $HOME ${X:-y} ${1} {nope} $$"
+
+		assert env.missing_references(text, {}) == []
