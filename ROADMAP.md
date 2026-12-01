@@ -84,9 +84,9 @@ features for developers and DevOps
   - [x] Advanced Web Dashboard: Real-time updates and control
   - [x] Advanced Process Scaling: Custom scaling policies
 
-- [ ] **v0.3.4**
-  - [ ] Advanced Process Isolation: cgroups and resource limits
-  - [ ] Advanced Configuration File: Secrets management
+  - [x] ~~**v0.3.4**~~ _**COMPLETED**_
+    - [x] Advanced Process Isolation: cgroups and resource limits
+    - [x] Advanced Configuration File: Secrets management
 
 ---
 
