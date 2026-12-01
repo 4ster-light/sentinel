@@ -66,7 +66,8 @@ addopts = [
 ]
 filterwarnings = [
 	# fastapi's TestClient import warns about the httpx-based starlette shim; httpx2 is not packaged for the nix sandbox yet.
-	"ignore:Using `httpx` with `starlette.testclient`:starlette.exceptions.StarletteDeprecationWarning",
+	# The warning class name differs between starlette versions, so filter on the builtin parent class UserWarning.
+	"ignore:Using `httpx` with `starlette.testclient`:UserWarning",
 ]
 
 [tool.mutmut]

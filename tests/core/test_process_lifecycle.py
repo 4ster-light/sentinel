@@ -244,6 +244,9 @@ def test_legacy_process_still_execing_is_accepted(state, spawn_process, monkeypa
 	info.create_time = None
 	state.add_process(info)
 	monkeypatch.setattr(psutil.Process, "cmdline", lambda self: [])
+	# A loaded builder can record the start more than one second after the
+	# kernel created the process. Pin the creation time to the recorded start.
+	monkeypatch.setattr(psutil.Process, "create_time", lambda self: datetime.fromisoformat(info.started_at).timestamp())
 
 	assert managed_process(info) is not None
 
