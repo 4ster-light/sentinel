@@ -35,7 +35,7 @@ belongs in `sentinel_cli`; the browser-facing dashboard belongs in
 | `restart_monitor.py` | The restart engine: a single scan pass shared by the daemon loop and the lazy CLI check |
 | `health.py` | HTTP/TCP health probes and scheduling decisions |
 | `logs.py` | Log rotation, tailing, following, clearing |
-| `env.py` | `.env` loading and environment merge precedence |
+| `env.py` | `.env` loading, secrets file merge, and `${NAME}` reference checking |
 | `metrics.py` | Metrics collection and table/JSON/Prometheus export |
 | `metrics_server.py` | HTTP endpoint serving metrics in the Prometheus text format |
 | `options.py` | `StartOptions` — validated start parameters, shared by CLI and tests |

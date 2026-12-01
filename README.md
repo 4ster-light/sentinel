@@ -294,9 +294,16 @@ Every process lives under `[processes.<name>]` in TOML or under
 `memory`, `pids_limit`, and a `docker` table. `cmd` is required. A `name` key
 is rejected because the table key already names the process.
 
+A top-level `secrets_file` key names a file in env-file format. Its values join
+the environment of every process in the file, and a command may read them with
+`${NAME}`. The state file keeps the reference, never the value. A name that
+nothing sets fails the start with a clear error.
+
 TOML example:
 
 ```toml
+secrets_file = "secrets.env"
+
 [processes.db]
 cmd = "postgres -D /srv/db"
 restart = true

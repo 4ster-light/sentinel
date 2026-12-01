@@ -1,5 +1,6 @@
 """Tests for dashboard data collection"""
 
+import json
 from collections.abc import Callable
 
 import pytest
@@ -35,6 +36,16 @@ class TestCollectDashboardData:
 		assert row["cpu_percent"] >= 0
 		assert row["memory_mb"] >= 0
 		assert row["uptime_seconds"] >= 0
+
+	def test_rows_carry_no_secret_values(
+		self, state: State, tmp_path, spawn_process: Callable[..., ProcessInfo]
+	) -> None:
+		(tmp_path / "secrets.env").write_text("TOKEN=topsecret-value\n")
+		spawn_process("sleep 30", name="sealed", secrets_file=str(tmp_path / "secrets.env"))
+
+		data = collect_dashboard_data(state)
+
+		assert "topsecret-value" not in json.dumps(data)
 
 	def test_rows_mark_stopped_processes(self, state: State, spawn_process: Callable[..., ProcessInfo]) -> None:
 		info = spawn_process("sleep 30", name="sleeper")

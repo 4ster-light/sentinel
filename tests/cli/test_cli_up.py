@@ -136,3 +136,24 @@ class TestUp:
 		assert info is not None
 		assert info.cmd == build_run_line("docker", "web", "alpine", "sleep 300", ports=["8080:80"])
 		assert info.docker == DockerConfig(image="alpine", ports=["8080:80"], engine="docker")
+
+	def test_starts_a_process_that_reads_a_secret(self, state: State, tmp_path, wait_for):
+		(tmp_path / "secrets.env").write_text("TOKEN=topsecret-value\n")
+		content = (
+			'secrets_file = "secrets.env"\n'
+			"\n"
+			"[processes.worker]\n"
+			"cmd = 'printf %s ${TOKEN} > token-out.txt; sleep 300'\n"
+		)
+		config = write_stack(tmp_path, "stack.toml", content)
+
+		result = runner.invoke(app, ["up", "--config", str(config)])
+
+		assert result.exit_code == 0, result.output
+		info = State().find_process_by_name("worker")
+		assert info is not None
+		assert info.secrets_file is not None
+		assert "${TOKEN}" in info.cmd
+		token_out = tmp_path / "token-out.txt"
+		wait_for(lambda: token_out.exists())
+		assert token_out.read_text(encoding="utf-8") == "topsecret-value"

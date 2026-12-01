@@ -107,6 +107,14 @@ depends_on = ["db"]
 		)
 		assert specs["late"] == StartOptions(cmd="sleep 60", name="late", depends_on=["db"])
 
+	def test_maps_the_root_secrets_file(self, tmp_path: Path) -> None:
+		content = 'secrets_file = "secrets.env"\n\n[processes.api]\ncmd = "true"\n'
+		path = write_config(tmp_path, content)
+
+		specs = load_config(path)
+
+		assert specs["api"] == StartOptions(cmd="true", name="api", secrets_file="secrets.env")
+
 
 class TestDockerOptions:
 	def test_maps_the_full_docker_table(self, tmp_path: Path) -> None:
@@ -154,6 +162,7 @@ class TestTemplate:
 			user="alice",
 			group="staff",
 			env_file=".env",
+			secrets_file="/srv/secrets.env",
 			health_http="http://localhost:8000/health",
 			health_interval=10.0,
 			health_timeout=2.0,
@@ -185,6 +194,7 @@ class TestTemplate:
 		assert info.cluster_max is None
 		assert info.autoscale is None
 		assert info.env_file == ".env"
+		assert info.secrets_file == "/srv/secrets.env"
 		assert info.docker is None
 		assert info.cgroup == CgroupConfig(cpus=1.5)
 		assert info.health_check == HealthCheckConfig(
@@ -245,6 +255,7 @@ class TestErrorMessages:
 			),
 			('[processes.api]\ncmd = "x"\ndocker = { image = "y", engine = 5 }\n', "'docker.engine' must be a string"),
 			('[processes.api]\ncmd = "x"\ndocker = { image = "y", bogus = 1 }\n', "unknown docker key 'bogus'"),
+			('[processes.api]\ncmd = "x"\nsecrets_file = "y"\n', "unknown key 'secrets_file'"),
 		],
 	)
 	def test_process_errors_cite_the_file_and_the_process(self, tmp_path: Path, content: str, message: str) -> None:
@@ -262,6 +273,14 @@ class TestErrorMessages:
 			load_config(path)
 
 		assert str(excinfo.value) == f"{path}: unknown root key 'version'"
+
+	def test_a_non_string_secrets_file_cites_the_file(self, tmp_path: Path) -> None:
+		path = write_config(tmp_path, 'secrets_file = 5\n[processes.api]\ncmd = "true"\n')
+
+		with pytest.raises(ConfigError) as excinfo:
+			load_config(path)
+
+		assert str(excinfo.value) == f"{path}: 'secrets_file' must be a string"
 
 	def test_empty_processes_table_cites_the_file(self, tmp_path: Path) -> None:
 		path = write_config(tmp_path, "[processes]\n")
