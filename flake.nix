@@ -102,15 +102,11 @@
           packages = [
             python
             pkgs.uv
-            pkgs.ruff
-            pkgs.ty
             pkgs.just
           ];
 
-          UV_PROJECT_ENVIRONMENT = ".venv";
-
           shellHook = ''
-            if [ ! -d $UV_PROJECT_ENVIRONMENT ]; then
+            if [ ! -d .venv ]; then
               echo "→ Creating project venv..."
               uv venv
             fi
