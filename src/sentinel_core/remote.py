@@ -4,7 +4,7 @@ import shlex
 import subprocess
 from dataclasses import dataclass
 
-from .state import RemoteInfo
+from sentinel_core.state import RemoteInfo
 
 DEFAULT_REMOTE_TIMEOUT = 10
 

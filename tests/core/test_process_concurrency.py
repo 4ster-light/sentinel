@@ -12,14 +12,14 @@ runner = CliRunner()
 
 
 def test_regression_list_skips_probes_with_daemon(state: State, monkeypatch) -> None:
-	import sentinel_cli.main as main
+	import sentinel_cli.lazy as lazy
 
-	monkeypatch.setattr(main, "is_daemon_running", lambda: True)
+	monkeypatch.setattr(lazy, "is_daemon_running", lambda: True)
 
 	def unexpected(*args: object, **kwargs: object) -> None:
 		raise AssertionError("list must not run network probes while the daemon is running")
 
-	monkeypatch.setattr(main, "check_and_restart_processes", unexpected)
+	monkeypatch.setattr(lazy, "check_and_restart_processes", unexpected)
 	assert runner.invoke(app, ["list"]).exit_code == 0
 
 
@@ -27,7 +27,7 @@ def test_regression_concurrent_health_scan_and_stop(state, spawn_process, monkey
 	import threading
 	from concurrent.futures import ThreadPoolExecutor
 
-	from sentinel_core.restart_monitor import check_and_restart_processes
+	from sentinel_core.orchestration.restart import check_and_restart_processes
 
 	info = spawn_process(
 		name="race", restart=True, health_check=HealthCheckConfig(kind="http", target="http://localhost")
@@ -40,7 +40,7 @@ def test_regression_concurrent_health_scan_and_stop(state, spawn_process, monkey
 		assert release.wait(5)
 		return True
 
-	monkeypatch.setattr("sentinel_core.restart_monitor.run_health_check", probe)
+	monkeypatch.setattr("sentinel_core.orchestration.restart.run_health_check", probe)
 	with ThreadPoolExecutor(max_workers=2) as pool:
 		scan = pool.submit(check_and_restart_processes, State(state_dir=state.store.state_dir))
 		assert entered.wait(5)
@@ -66,7 +66,7 @@ def test_regression_stale_save_cannot_overwrite_another_writer(tmp_path: Path) -
 def test_regression_concurrent_start_has_one_owner(state: State, spawn_process, monkeypatch) -> None:
 	from concurrent.futures import ThreadPoolExecutor
 
-	import sentinel_core.process as process
+	import sentinel_core.process.lifecycle as process
 	from sentinel_core.process import start_process
 
 	entered = threading.Event()

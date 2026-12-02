@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import sentinel_core.process as process
+import sentinel_core.process.identity as process
 
 
 def entry(name: str = "alice", uid: int = 1000, gid: int = 1000) -> SimpleNamespace:

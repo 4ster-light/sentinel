@@ -6,7 +6,7 @@ from typing import NoReturn
 import psutil
 import pytest
 
-import sentinel_core.process as process
+import sentinel_core.process.identity as process
 from sentinel_core.models import ProcessInfo
 
 

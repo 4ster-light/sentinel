@@ -40,7 +40,9 @@ def test_regression_failed_group_delete_preserves_group(state: State, spawn_proc
 	state.create_group("workers")
 	info = spawn_process(name="worker")
 	state.add_process_to_group("workers", info.id)
-	monkeypatch.setattr("sentinel_cli.group.batch_stop_processes", lambda *args: ([], [(info, "permission denied")]))
+	monkeypatch.setattr(
+		"sentinel_cli.commands.group.batch_stop_processes", lambda *args: ([], [(info, "permission denied")])
+	)
 	result = runner.invoke(app, ["group", "delete", "workers", "--with-processes"])
 	assert result.exit_code == 1
 	assert State().get_group("workers") is not None
@@ -127,7 +129,7 @@ def test_regression_permission_error_keeps_process_tracked(state, spawn_process,
 		raise PermissionError("operation denied")
 
 	with monkeypatch.context() as patch:
-		patch.setattr("sentinel_core.process.os.killpg", denied)
+		patch.setattr("sentinel_core.process.signals.os.killpg", denied)
 		with pytest.raises(ValueError, match="operation denied"):
 			stop_process(state, info.id, force=True)
 	assert not state.get_process(info.id).stopped
@@ -173,7 +175,7 @@ def test_regression_state_write_failure_stops_spawned_process(state, monkeypatch
 	def fail(info: ProcessInfo) -> None:
 		raise OSError("disk full")
 
-	monkeypatch.setattr("sentinel_core.process.subprocess.Popen", Capture)
+	monkeypatch.setattr("sentinel_core.process.lifecycle.subprocess.Popen", Capture)
 	monkeypatch.setattr(state, "add_process", fail)
 	try:
 		with pytest.raises(OSError, match="disk full"):
@@ -205,7 +207,7 @@ def test_regression_legacy_startup_wait_preserves_process_identity(state, spawn_
 
 
 def test_legacy_migration_allows_extra_startup_delay(state, spawn_process) -> None:
-	from sentinel_core.restart_monitor import check_and_restart_processes
+	from sentinel_core.orchestration.restart import check_and_restart_processes
 
 	info = spawn_process(name="legacy-delay", restart=True)
 	assert info.create_time is not None
@@ -275,7 +277,7 @@ def test_legacy_pid_created_after_record_is_not_signalled(state, spawn_process) 
 
 
 def test_unverified_legacy_record_is_preserved(state, spawn_process) -> None:
-	from sentinel_core.restart_monitor import check_and_restart_processes
+	from sentinel_core.orchestration.restart import check_and_restart_processes
 
 	info = spawn_process(name="legacy-unverified", restart=True)
 	info.create_time = None
@@ -300,7 +302,7 @@ def test_legacy_migration_rejects_a_different_working_directory(state, spawn_pro
 
 
 def test_legacy_zombie_does_not_trigger_an_unverified_restart(state, spawn_process, wait_for) -> None:
-	from sentinel_core.restart_monitor import check_and_restart_processes
+	from sentinel_core.orchestration.restart import check_and_restart_processes
 
 	info = spawn_process("sleep 0.1", name="legacy-zombie", restart=True)
 	wait_for(lambda: psutil.Process(info.pid).status() == psutil.STATUS_ZOMBIE)
@@ -314,10 +316,10 @@ def test_signal_refuses_sentinels_own_process_group(monkeypatch) -> None:
 	import signal
 	from unittest.mock import Mock
 
-	from sentinel_core.process import _signal_process_group
+	from sentinel_core.process.signals import _signal_process_group
 
 	killpg = Mock()
-	monkeypatch.setattr("sentinel_core.process.os.killpg", killpg)
+	monkeypatch.setattr("sentinel_core.process.signals.os.killpg", killpg)
 	with pytest.raises(ValueError, match="own process group"):
 		_signal_process_group(os.getpgrp(), signal.SIGTERM)
 	killpg.assert_not_called()
@@ -326,16 +328,16 @@ def test_signal_refuses_sentinels_own_process_group(monkeypatch) -> None:
 def test_missing_group_does_not_scan_the_process_table(monkeypatch) -> None:
 	from unittest.mock import Mock
 
-	from sentinel_core.process import _terminate_pid_if_alive
+	from sentinel_core.process.signals import _terminate_pid_if_alive
 
 	process_iter = Mock()
-	monkeypatch.setattr("sentinel_core.process.psutil.process_iter", process_iter)
+	monkeypatch.setattr("sentinel_core.process.signals.psutil.process_iter", process_iter)
 	_terminate_pid_if_alive(2147483647, force=True)
 	process_iter.assert_not_called()
 
 
 def test_regression_health_restart_stops_old_process(state, spawn_process) -> None:
-	from sentinel_core.restart_monitor import check_and_restart_processes
+	from sentinel_core.orchestration.restart import check_and_restart_processes
 
 	state.create_group("workers")
 	info = spawn_process(
@@ -353,7 +355,7 @@ def test_regression_health_restart_stops_old_process(state, spawn_process) -> No
 
 
 def test_regression_stopped_process_is_not_restarted(state, spawn_process) -> None:
-	from sentinel_core.restart_monitor import check_and_restart_processes
+	from sentinel_core.orchestration.restart import check_and_restart_processes
 
 	info = spawn_process(name="paused", restart=True)
 	stop_process(state, info.id)

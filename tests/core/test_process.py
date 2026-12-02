@@ -422,7 +422,7 @@ def test_empty_command_does_not_spawn_or_register(state, monkeypatch, command: s
 	def unexpected(*args: object, **kwargs: object) -> None:
 		raise AssertionError("An empty command must be rejected before spawning")
 
-	monkeypatch.setattr("sentinel_core.process.subprocess.Popen", unexpected)
+	monkeypatch.setattr("sentinel_core.process.lifecycle.subprocess.Popen", unexpected)
 	with pytest.raises(ValueError, match="empty"):
 		start_process(state, command)
 	assert state.list_processes() == []
@@ -435,7 +435,7 @@ def test_duplicate_name_does_not_spawn_another_process(state, spawn_process, mon
 	def unexpected(*args: object, **kwargs: object) -> None:
 		raise AssertionError("A duplicate name must be rejected before spawning")
 
-	monkeypatch.setattr("sentinel_core.process.subprocess.Popen", unexpected)
+	monkeypatch.setattr("sentinel_core.process.lifecycle.subprocess.Popen", unexpected)
 	with pytest.raises(ValueError, match="already exists"):
 		start_process(state, "sleep 60", name="existing")
 	assert [process.pid for process in state.list_processes()] == [info.pid]

@@ -2,7 +2,7 @@
 
 from collections.abc import Collection, Sequence
 
-from .models import ProcessInfo
+from sentinel_core.models import ProcessInfo
 
 
 class DependencyError(ValueError):
