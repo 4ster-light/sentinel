@@ -12,13 +12,12 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from sentinel_core.cluster import cluster_members, scale_cluster
 from sentinel_core.models import ProcessInfo
+from sentinel_core.orchestration.cluster import cluster_members, scale_cluster
 from sentinel_core.process import managed_process, restart_from_info, restart_process, stop_process
 from sentinel_core.state import State
-
-from .data import collect_dashboard_data
-from .events import EventBroadcaster
+from sentinel_web.data import collect_dashboard_data
+from sentinel_web.events import EventBroadcaster
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
 

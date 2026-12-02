@@ -7,12 +7,12 @@ from typing import cast
 
 import pytest
 from fastapi import FastAPI
-from sse import read_events
 
 from sentinel_core.models import ProcessInfo
 from sentinel_core.state import State
 from sentinel_web import create_dashboard_app
 from sentinel_web.events import EventBroadcaster
+from tests.support.sse import read_events
 
 
 @pytest.fixture

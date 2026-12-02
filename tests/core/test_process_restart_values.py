@@ -5,7 +5,8 @@ from typing import cast
 
 import pytest
 
-import sentinel_core.process as process
+import sentinel_core.process.containers as containers
+import sentinel_core.process.status as status
 from sentinel_core.models import AutoscaleConfig, CgroupConfig, DockerConfig, HealthCheckConfig, ProcessInfo
 from sentinel_core.state import State
 
@@ -67,13 +68,13 @@ class TestRestartFromInfo:
 		calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
 		sentinel = record()
 		monkeypatch.setattr(
-			process,
+			status,
 			"start_process",
 			lambda *args, **kwargs: calls.append((args, kwargs)) or sentinel,
 		)
 		state = cast(State, SimpleNamespace())
 
-		assert process.restart_from_info(state, record()) is sentinel
+		assert status.restart_from_info(state, record()) is sentinel
 
 		args, kwargs = calls[0]
 		assert args == (state, "python app.py")
@@ -107,41 +108,41 @@ class TestRestartFromInfo:
 class TestStopContainer:
 	@pytest.fixture(autouse=True)
 	def bounded_stop(self, monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, bool]]:
-		monkeypatch.setattr(process, "time", FastClock())
+		monkeypatch.setattr(containers, "time", FastClock())
 		terminated: list[tuple[int, bool]] = []
 		monkeypatch.setattr(
-			process, "_terminate_pid_if_alive", lambda pid, force=False: terminated.append((pid, force))
+			containers, "_terminate_pid_if_alive", lambda pid, force=False: terminated.append((pid, force))
 		)
 		return terminated
 
 	def test_stops_with_the_recorded_engine(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		runs: list[tuple[tuple[object, ...], dict[str, object]]] = []
-		monkeypatch.setattr(process.subprocess, "run", lambda *args, **kwargs: runs.append((args, kwargs)))
-		monkeypatch.setattr(process, "managed_process", lambda target: None)
+		monkeypatch.setattr(containers.subprocess, "run", lambda *args, **kwargs: runs.append((args, kwargs)))
+		monkeypatch.setattr(containers, "managed_process", lambda target: None)
 
-		process._stop_container(container())
+		containers._stop_container(container())
 
 		args, kwargs = runs[0]
 		assert args[0] == ["podman", "stop", "-t", "10", "sentinel-api"]
-		assert kwargs == {"capture_output": True, "check": False, "timeout": process.STOP_GRACE_SECONDS + 5}
+		assert kwargs == {"capture_output": True, "check": False, "timeout": containers.STOP_GRACE_SECONDS + 5}
 
 	def test_resolves_the_engine_when_it_is_not_recorded(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		runs: list[tuple[tuple[object, ...], dict[str, object]]] = []
-		monkeypatch.setattr(process.subprocess, "run", lambda *args, **kwargs: runs.append((args, kwargs)))
-		monkeypatch.setattr(process, "resolve_engine", lambda explicit: "docker")
-		monkeypatch.setattr(process, "managed_process", lambda target: None)
+		monkeypatch.setattr(containers.subprocess, "run", lambda *args, **kwargs: runs.append((args, kwargs)))
+		monkeypatch.setattr(containers, "resolve_engine", lambda explicit: "docker")
+		monkeypatch.setattr(containers, "managed_process", lambda target: None)
 
-		process._stop_container(container(engine=None))
+		containers._stop_container(container(engine=None))
 
 		assert runs[0][0][0] == ["docker", "stop", "-t", "10", "sentinel-api"]
 
 	def test_skips_the_engine_when_none_is_available(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		runs: list[tuple[tuple[object, ...], dict[str, object]]] = []
-		monkeypatch.setattr(process.subprocess, "run", lambda *args, **kwargs: runs.append((args, kwargs)))
-		monkeypatch.setattr(process, "resolve_engine", lambda explicit: (_ for _ in ()).throw(ValueError("none")))
-		monkeypatch.setattr(process, "managed_process", lambda target: None)
+		monkeypatch.setattr(containers.subprocess, "run", lambda *args, **kwargs: runs.append((args, kwargs)))
+		monkeypatch.setattr(containers, "resolve_engine", lambda explicit: (_ for _ in ()).throw(ValueError("none")))
+		monkeypatch.setattr(containers, "managed_process", lambda target: None)
 
-		process._stop_container(container(engine=None))
+		containers._stop_container(container(engine=None))
 
 		assert runs == []
 
@@ -149,26 +150,26 @@ class TestStopContainer:
 		def failing(*args: object, **kwargs: object) -> None:
 			raise OSError("engine gone")
 
-		monkeypatch.setattr(process.subprocess, "run", failing)
-		monkeypatch.setattr(process, "managed_process", lambda target: None)
+		monkeypatch.setattr(containers.subprocess, "run", failing)
+		monkeypatch.setattr(containers, "managed_process", lambda target: None)
 
-		process._stop_container(container())
+		containers._stop_container(container())
 
 	def test_kills_the_wrapper_that_survives_the_engine(
 		self, monkeypatch: pytest.MonkeyPatch, bounded_stop: list[tuple[int, bool]]
 	) -> None:
-		monkeypatch.setattr(process.subprocess, "run", lambda *args, **kwargs: None)
-		monkeypatch.setattr(process, "managed_process", lambda target: object())
+		monkeypatch.setattr(containers.subprocess, "run", lambda *args, **kwargs: None)
+		monkeypatch.setattr(containers, "managed_process", lambda target: object())
 
-		process._stop_container(container())
+		containers._stop_container(container())
 
 		assert bounded_stop == [(4242, True)]
 
 	def test_force_uses_the_kill_command(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		runs: list[tuple[tuple[object, ...], dict[str, object]]] = []
-		monkeypatch.setattr(process.subprocess, "run", lambda *args, **kwargs: runs.append((args, kwargs)))
-		monkeypatch.setattr(process, "managed_process", lambda target: None)
+		monkeypatch.setattr(containers.subprocess, "run", lambda *args, **kwargs: runs.append((args, kwargs)))
+		monkeypatch.setattr(containers, "managed_process", lambda target: None)
 
-		process._stop_container(container(), force=True)
+		containers._stop_container(container(), force=True)
 
 		assert runs[0][0][0] == ["podman", "kill", "sentinel-api"]

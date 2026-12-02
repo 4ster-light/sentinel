@@ -6,7 +6,9 @@ from typing import NoReturn
 import psutil
 import pytest
 
-import sentinel_core.process as process
+import sentinel_core.process.priority as priority
+import sentinel_core.process.status as status_ops
+from sentinel_core.errors import ProcessIdentityError
 from sentinel_core.models import ProcessInfo, ProcessStatus
 
 
@@ -43,7 +45,7 @@ class FakeProc:
 
 
 def use_proc(monkeypatch: pytest.MonkeyPatch, proc: object) -> None:
-	monkeypatch.setattr(process.psutil, "Process", lambda pid: proc)
+	monkeypatch.setattr(priority.psutil, "Process", lambda pid: proc)
 
 
 class TestProcessPriority:
@@ -51,7 +53,7 @@ class TestProcessPriority:
 		proc = FakeProc()
 		use_proc(monkeypatch, proc)
 
-		assert process._apply_process_priority(1, 5, None, None) == []
+		assert priority._apply_process_priority(1, 5, None, None) == []
 		assert proc.nice_calls == [5]
 		assert proc.ionice_calls == []
 
@@ -60,7 +62,7 @@ class TestProcessPriority:
 		proc.nice_error = PermissionError("denied")
 		use_proc(monkeypatch, proc)
 
-		assert process._apply_process_priority(1, 5, None, None) == [
+		assert priority._apply_process_priority(1, 5, None, None) == [
 			"Could not set CPU priority (nice=5): denied. Using default CPU priority."
 		]
 
@@ -68,61 +70,61 @@ class TestProcessPriority:
 		proc = FakeProc()
 		use_proc(monkeypatch, proc)
 
-		assert process._apply_process_priority(1, None, "idle", None) == []
+		assert priority._apply_process_priority(1, None, "idle", None) == []
 		assert proc.ionice_calls == [(psutil.IOPRIO_CLASS_IDLE,)]
 
 	def test_best_effort_default_priority(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		proc = FakeProc()
 		use_proc(monkeypatch, proc)
 
-		assert process._apply_process_priority(1, None, "best_effort", None) == []
+		assert priority._apply_process_priority(1, None, "best_effort", None) == []
 		assert proc.ionice_calls == [(psutil.IOPRIO_CLASS_BE, 4)]
 
 	def test_best_effort_given_priority(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		proc = FakeProc()
 		use_proc(monkeypatch, proc)
 
-		assert process._apply_process_priority(1, None, "best_effort", 6) == []
+		assert priority._apply_process_priority(1, None, "best_effort", 6) == []
 		assert proc.ionice_calls == [(psutil.IOPRIO_CLASS_BE, 6)]
 
 	def test_best_effort_rejects_an_out_of_range_priority(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		use_proc(monkeypatch, FakeProc())
 
 		with pytest.raises(ValueError, match="best-effort priority must be between 0 and 7"):
-			process._apply_process_priority(1, None, "best_effort", 8)
+			priority._apply_process_priority(1, None, "best_effort", 8)
 
 	def test_realtime_default_priority(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		proc = FakeProc()
 		use_proc(monkeypatch, proc)
 
-		assert process._apply_process_priority(1, None, "realtime", None) == []
+		assert priority._apply_process_priority(1, None, "realtime", None) == []
 		assert proc.ionice_calls == [(psutil.IOPRIO_CLASS_RT, 0)]
 
 	def test_realtime_given_priority(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		proc = FakeProc()
 		use_proc(monkeypatch, proc)
 
-		assert process._apply_process_priority(1, None, "realtime", 3) == []
+		assert priority._apply_process_priority(1, None, "realtime", 3) == []
 		assert proc.ionice_calls == [(psutil.IOPRIO_CLASS_RT, 3)]
 
 	def test_realtime_rejects_an_out_of_range_priority(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		use_proc(monkeypatch, FakeProc())
 
 		with pytest.raises(ValueError, match="realtime priority must be between 0 and 7"):
-			process._apply_process_priority(1, None, "realtime", 9)
+			priority._apply_process_priority(1, None, "realtime", 9)
 
 	def test_rejects_an_unknown_class(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		use_proc(monkeypatch, FakeProc())
 
 		with pytest.raises(ValueError, match="unknown ionice class: weird"):
-			process._apply_process_priority(1, None, "weird", None)
+			priority._apply_process_priority(1, None, "weird", None)
 
 	def test_reports_a_platform_without_ionice(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		proc = FakeProc()
 		use_proc(monkeypatch, proc)
 		monkeypatch.delattr(psutil, "IOPRIO_CLASS_IDLE")
 
-		assert process._apply_process_priority(1, None, "idle", None) == [
+		assert priority._apply_process_priority(1, None, "idle", None) == [
 			"I/O scheduling class (ionice) is not available on this platform; ionice was skipped."
 		]
 		assert proc.ionice_calls == []
@@ -132,9 +134,9 @@ class TestProcessPriority:
 			def nice(self, value: int) -> None:
 				pass
 
-		monkeypatch.setattr(process.psutil, "Process", lambda pid: NoIonice())
+		monkeypatch.setattr(priority.psutil, "Process", lambda pid: NoIonice())
 
-		assert process._apply_process_priority(1, None, "best_effort", None) == [
+		assert priority._apply_process_priority(1, None, "best_effort", None) == [
 			"I/O scheduling class (ionice) is not available on this platform; ionice was skipped."
 		]
 
@@ -143,7 +145,7 @@ class TestProcessPriority:
 		proc.ionice_error = PermissionError("denied")
 		use_proc(monkeypatch, proc)
 
-		assert process._apply_process_priority(1, None, "best_effort", None) == [
+		assert priority._apply_process_priority(1, None, "best_effort", None) == [
 			"Could not apply ionice (best_effort): denied. Using default I/O scheduling."
 		]
 
@@ -179,26 +181,26 @@ class TestProcessStatus:
 	def test_stopped_process(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		target = info()
 		target.stopped = True
-		monkeypatch.setattr(process, "managed_process", lambda target: None)
+		monkeypatch.setattr(status_ops, "managed_process", lambda target: None)
 
-		assert process.get_process_status(target) == ProcessStatus(
+		assert status_ops.get_process_status(target) == ProcessStatus(
 			running=False, status="stopped", cpu_percent=0, memory_mb=0
 		)
 
 	def test_exited_process(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		monkeypatch.setattr(process, "managed_process", lambda target: None)
+		monkeypatch.setattr(status_ops, "managed_process", lambda target: None)
 
-		assert process.get_process_status(info()) == ProcessStatus(
+		assert status_ops.get_process_status(info()) == ProcessStatus(
 			running=False, status="exited", cpu_percent=0, memory_mb=0
 		)
 
 	def test_running_process_sums_the_tree(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		child = StatusProc(cpu=(2.0, 3.0), rss=(2048,))
 		main = StatusProc(children=[child], cpu=(1.0, 2.0), rss=(1024,))
-		monkeypatch.setattr(process, "managed_process", lambda target: main)
-		monkeypatch.setattr(process.time, "sleep", lambda seconds: None)
+		monkeypatch.setattr(status_ops, "managed_process", lambda target: main)
+		monkeypatch.setattr(status_ops.time, "sleep", lambda seconds: None)
 
-		status = process.get_process_status(info())
+		status = status_ops.get_process_status(info())
 
 		assert status == ProcessStatus(
 			running=True,
@@ -211,9 +213,9 @@ class TestProcessStatus:
 		def gone(target: ProcessInfo) -> NoReturn:
 			raise psutil.NoSuchProcess(1)
 
-		monkeypatch.setattr(process, "managed_process", gone)
+		monkeypatch.setattr(status_ops, "managed_process", gone)
 
-		assert process.get_process_status(info()) == ProcessStatus(
+		assert status_ops.get_process_status(info()) == ProcessStatus(
 			running=False, status="exited", cpu_percent=0, memory_mb=0
 		)
 
@@ -221,19 +223,19 @@ class TestProcessStatus:
 		def denied(target: ProcessInfo) -> NoReturn:
 			raise psutil.AccessDenied(1)
 
-		monkeypatch.setattr(process, "managed_process", denied)
+		monkeypatch.setattr(status_ops, "managed_process", denied)
 
-		assert process.get_process_status(info()) == ProcessStatus(
+		assert status_ops.get_process_status(info()) == ProcessStatus(
 			running=False, status="unknown", cpu_percent=0, memory_mb=0
 		)
 
 	def test_an_identity_error_reports_unknown(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		def stale(target: ProcessInfo) -> NoReturn:
-			raise process.ProcessIdentityError("stale")
+			raise ProcessIdentityError("stale")
 
-		monkeypatch.setattr(process, "managed_process", stale)
+		monkeypatch.setattr(status_ops, "managed_process", stale)
 
-		assert process.get_process_status(info()) == ProcessStatus(
+		assert status_ops.get_process_status(info()) == ProcessStatus(
 			running=False, status="unknown", cpu_percent=0, memory_mb=0
 		)
 
@@ -245,10 +247,10 @@ class TestProcessStatus:
 
 		child.cpu_percent = gone  # type: ignore[method-assign]
 		main = StatusProc(children=[child], cpu=(1.0, 2.0), rss=(1024,))
-		monkeypatch.setattr(process, "managed_process", lambda target: main)
-		monkeypatch.setattr(process.time, "sleep", lambda seconds: None)
+		monkeypatch.setattr(status_ops, "managed_process", lambda target: main)
+		monkeypatch.setattr(status_ops.time, "sleep", lambda seconds: None)
 
-		status = process.get_process_status(info())
+		status = status_ops.get_process_status(info())
 
 		assert status.cpu_percent == 2.0
 		assert status.memory_mb == 1024 / (1024 * 1024)

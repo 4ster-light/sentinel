@@ -4,13 +4,13 @@ from collections.abc import Callable, Iterator
 
 import pytest
 from fastapi.testclient import TestClient
-from sse import read_events
 
-from sentinel_core.cluster import cluster_members
 from sentinel_core.models import ProcessInfo
+from sentinel_core.orchestration.cluster import cluster_members
 from sentinel_core.process import get_process_status, stop_process
 from sentinel_core.state import State
 from sentinel_web import create_dashboard_app
+from tests.support.sse import read_events
 
 
 @pytest.fixture

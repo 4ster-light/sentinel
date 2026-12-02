@@ -5,7 +5,7 @@ from typing import cast
 import psutil
 import pytest
 
-import sentinel_core.process as process
+import sentinel_core.process.identity as process
 
 
 class FakeClock:

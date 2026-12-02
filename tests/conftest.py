@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-import sentinel_core.cgroups as cgroups
+import sentinel_core.isolation.cgroups as cgroups
 from sentinel_core.models import ProcessInfo
 from sentinel_core.state import State
 
@@ -26,11 +26,11 @@ def temp_state_dir(monkeypatch: pytest.MonkeyPatch):
 		logs_dir.mkdir(parents=True, exist_ok=True)
 
 		# Patch the state module constants
-		monkeypatch.setattr("sentinel_core.state.STATE_DIR", state_dir)
-		monkeypatch.setattr("sentinel_core.state.STATE_FILE", state_dir / "state.json")
-		monkeypatch.setattr("sentinel_core.state.LOGS_DIR", logs_dir)
-		monkeypatch.setattr("sentinel_cli.daemon.STATE_DIR", state_dir)
-		monkeypatch.setattr("sentinel_cli.daemon.DAEMON_PID_FILE", state_dir / "daemon.pid")
+		monkeypatch.setattr("sentinel_core.state.facade.STATE_DIR", state_dir)
+		monkeypatch.setattr("sentinel_core.state.facade.STATE_FILE", state_dir / "state.json")
+		monkeypatch.setattr("sentinel_core.state.facade.LOGS_DIR", logs_dir)
+		monkeypatch.setattr("sentinel_cli.commands.daemon.STATE_DIR", state_dir)
+		monkeypatch.setattr("sentinel_cli.commands.daemon.DAEMON_PID_FILE", state_dir / "daemon.pid")
 
 		yield temp_path
 
@@ -206,6 +206,6 @@ def pytest_configure() -> None:
 @pytest.fixture(autouse=True)
 def short_container_stop_wait(monkeypatch: pytest.MonkeyPatch) -> None:
 	"""Bound the container stop poll so a wrong stop command fails fast."""
-	import sentinel_core.process as process
+	from sentinel_core.process import containers
 
-	monkeypatch.setattr(process, "_CONTAINER_STOP_WAIT_SECONDS", 0.3)
+	monkeypatch.setattr(containers, "_CONTAINER_STOP_WAIT_SECONDS", 0.3)

@@ -25,5 +25,5 @@ def test_regression_access_denied_status_is_unknown(spawn_process, monkeypatch) 
 		raise psutil.AccessDenied(info.pid)
 
 	with monkeypatch.context() as patch:
-		patch.setattr("sentinel_core.process.psutil.Process", denied)
+		patch.setattr("sentinel_core.process.status.psutil.Process", denied)
 		assert get_process_status(info).status == "unknown"

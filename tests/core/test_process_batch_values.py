@@ -5,7 +5,7 @@ from typing import cast
 
 import pytest
 
-import sentinel_core.process as process
+import sentinel_core.process.batch as process
 from sentinel_core.models import ProcessInfo
 from sentinel_core.state import State
 

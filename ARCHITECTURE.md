@@ -8,59 +8,60 @@ This document maps the codebase for contributors. For usage, see the
 
 Three packages live under `src/`:
 
-- **`sentinel_core`** — domain logic, no CLI dependencies. Importable and
+- **`sentinel_core`**: domain logic, no CLI dependencies. Importable and
   usable as a library.
-- **`sentinel_cli`** — Typer/Rich presentation layer over `sentinel_core`.
-- **`sentinel_web`** — the dashboard web layer over `sentinel_core`: FastAPI app, live event stream, control endpoints, page template, assets and process data.
+- **`sentinel_cli`**: Typer/Rich presentation layer over `sentinel_core`.
+- **`sentinel_web`**: the dashboard web layer over `sentinel_core`. It holds
+  the FastAPI app, the live event stream, the control endpoints, the page
+  template, the assets and the process data.
 
 The rule of thumb: anything that decides *what happens* belongs in
 `sentinel_core`; anything that decides *how it looks or how it is phrased*
 belongs in `sentinel_cli`; the browser-facing dashboard belongs in
 `sentinel_web`.
 
-### sentinel_core modules
+### sentinel_core layers
 
-| Module | Responsibility |
-| ------ | --------------- |
-| `models.py` | Dataclasses persisted in `state.json` (`ProcessInfo`, `GroupInfo`, `PortInfo`, `RemoteInfo`, `HealthCheckConfig`, `AutoscaleConfig`, `DockerConfig`) |
-| `state_store.py` | Owns the `state.json` file: parsing, validation, atomic writes, and advisory locking |
-| `registries.py` | One registry per domain section (processes, ports, groups, remotes), each mutating the store under its lock |
-| `state.py` | `State` facade over the registries (stable API) plus module constants and `get_log_paths` |
-| `dependencies.py` | Dependency ordering for batch start/stop, with cycle and missing-dependency detection |
-| `cluster.py` | Cluster instance naming, scale ranges and resize operations |
-| `autoscale.py` | Cluster autoscaling: load thresholds, hysteresis and the daemon's resize pass |
-| `docker.py` | Container engine resolution and the run-line and stop-command builders for docker-backed processes |
-| `cgroups.py` | cgroups v2 leaf groups and the limit files for native processes |
-| `process.py` | Spawning, stopping (whole process group), restarting, priority, and batch operations |
-| `restart_monitor.py` | The restart engine: a single scan pass shared by the daemon loop and the lazy CLI check |
-| `health.py` | HTTP/TCP health probes and scheduling decisions |
-| `logs.py` | Log rotation, tailing, following, clearing |
-| `env.py` | `.env` loading, secrets file merge, and `${NAME}` reference checking |
-| `metrics.py` | Metrics collection and table/JSON/Prometheus export |
-| `metrics_server.py` | HTTP endpoint serving metrics in the Prometheus text format |
-| `options.py` | `StartOptions` — validated start parameters, shared by CLI and tests |
-| `config.py` | Configuration file discovery, strict parsing into `StartOptions`, and the `up` reconciliation |
-| `format.py` | Human-readable uptime/memory formatting shared by CLI and metrics |
+The core is a set of layers. An import points down this list only:
+
+1. `errors`, `humanize`, `models`
+2. `state`, `isolation`, `dependencies`
+3. `process`
+4. `config`, `metrics`, `orchestration`, `remote`
+
+`tests/core/test_layers.py` reads the imports and fails when a module imports
+a higher layer.
+
+| Package | Responsibility |
+| ------- | -------------- |
+| `errors.py` | Shared error types: `DependencyError`, `ConfigError`, `ProcessIdentityError` |
+| `humanize.py` | Human-readable uptime and memory formatting |
+| `models/` | Dataclasses persisted in `state.json`: process, group, port, remote and policy records, plus cluster naming and scale ranges |
+| `state/` | The `state.json` file: store, one registry per section, and the `State` facade |
+| `isolation/` | cgroups v2 limits and the container engine backends |
+| `process/` | Lifecycle, identity, priority, signals, container stop, status, batch operations, environment and logs |
+| `config/` | Validated start options, configuration parsing and the `up` reconciliation |
+| `orchestration/` | Restart engine, autoscale policy, cluster resize and health checks |
+| `metrics/` | Metrics collection, table, JSON and Prometheus export, and the metrics server |
+| `dependencies.py` | Dependency ordering for batch start and stop |
 | `remote.py` | SSH transport for remote management |
-
-### sentinel_web modules
-
-| Module | Responsibility |
-| ------ | --------------- |
-| `app.py` | FastAPI app factory: the page, the event stream, the control endpoints and the static mount |
-| `data.py` | Process rows for one refresh: metrics plus group and cluster labels |
-| `events.py` | Server-sent events: one sample pass per tick feeds every connected tab |
-| `templates/`, `static/` | The dashboard page template and its owned CSS/JS assets |
 
 ### sentinel_cli modules
 
-One module per command group (`main`, `group`, `cluster`, `port`, `daemon`,
-`metrics`, `remote`, `startup`), each registering a Typer sub-app in
-`__init__.py`. The single-command `dashboard` and `up` modules register
-their plain commands there too. `dashboard` serves the FastAPI app from
-`sentinel_web`.
-`common.py` holds shared helpers such as `load_state()` (constructs the state
-and surfaces corruption warnings).
+`app.py` builds the Typer root and registers every command group. `main.py`
+registers the process commands. `commands/` holds one module per command
+group: `run`, `control`, `inspect`, `clean`, `group`, `cluster`, `port`,
+`daemon`, `metrics`, `remote`, `startup`, `dashboard` and `up`. `lazy.py`
+runs the shared restart check. `common.py` holds shared helpers such as
+`load_state()`.
+
+### Tests
+
+`tests/` mirrors the package tree. `tests/core/<package>/` holds the unit
+tests for one core package. `tests/cli/commands/` holds the CLI tests.
+`tests/web/` holds the dashboard tests. `tests/integration/` holds the tests
+that need a live engine, a daemon process or a real SSH session.
+`tests/support/` holds helpers and the golden files.
 
 ## State storage
 
@@ -80,7 +81,7 @@ environment variable):
 ## Restart model
 
 Two code paths share one engine (`check_and_restart_processes` in
-`restart_monitor.py`):
+`orchestration/restart.py`):
 
 - **Daemon mode**: `sentinel daemon start` spawns a detached process that
   scans every 5 seconds, runs health checks, restarts crash-flagged
@@ -89,7 +90,7 @@ Two code paths share one engine (`check_and_restart_processes` in
   pass inline, so restarts still happen without the daemon.
 
 The daemon loop also applies cluster scaling policies after the restart pass
-(`apply_autoscaling` in `autoscale.py`): each cluster with a policy grows or
+(`apply_autoscaling` in `orchestration/autoscale.py`): each cluster with a policy grows or
 shrinks by one instance per scan, within its recorded range.
 
 ## Process lifecycle
@@ -104,11 +105,11 @@ passes the remote exit code through.
 
 ## Adding a command
 
-1. Implement the behavior in `sentinel_core` (with unit tests).
-2. Add a thin Typer command in `sentinel_cli` that validates input, calls the
-   core function, and prints the result.
-3. Register the command (sub-apps in `__init__.py`, plain commands via
-   `register_main_commands`).
-4. Add CLI tests under `tests/cli/` mirroring the core tests under
-   `tests/core/`.
+1. Implement the behavior in the matching `sentinel_core` package (with unit
+   tests).
+2. Add a thin Typer command in `sentinel_cli/commands/` that validates input,
+   calls the core function, and prints the result.
+3. Register the command in `app.py` or in `main.py`.
+4. Add CLI tests under `tests/cli/commands/` and core tests under
+   `tests/core/<package>/`.
 5. Document it in the README and run `nix develop -c just c`.
