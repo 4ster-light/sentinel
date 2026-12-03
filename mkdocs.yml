@@ -1,0 +1,122 @@
+site_name: Sentinel
+site_description: A lightweight, language-agnostic, process orchestrator
+site_url: https://4ster-light.github.io/sentinel/
+repo_url: https://github.com/4ster-light/sentinel
+repo_name: 4ster-light/sentinel
+edit_uri: edit/main/docs/
+copyright: Copyright &copy; 2026 4ster-light. GPL-3.0-or-later.
+
+theme:
+  name: material
+  language: en
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: black
+      accent: deep orange
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: deep orange
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  font:
+    text: IBM Plex Sans
+    code: Fira Code
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - toc.follow
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: folder
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          name: English
+          default: true
+          build: true
+        - locale: es
+          name: Español
+          build: true
+          nav_translations:
+            Home: Inicio
+            Quick start: Inicio rápido
+            Install: Instalación
+            Guide: Guía
+            Processes: Procesos
+            Clusters: Clústeres
+            Isolation: Aislamiento
+            Logs: Registros
+            Metrics: Métricas
+            Remote: Remoto
+            Reference: Referencia
+            CLI: CLI
+            CLI (generated): CLI (generada)
+            Configuration: Configuración
+            Operations: Operaciones
+            Upgrade to 1.0: Migración a 1.0
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - mkdocs-click
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+extra_css:
+  - assets/stylesheets/extra.css
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/4ster-light/sentinel
+
+nav:
+  - Home: index.md
+  - Quick start: quickstart.md
+  - Install: install.md
+  - Guide:
+      - Processes: guide/processes.md
+      - Clusters: guide/clusters.md
+      - Isolation: guide/isolation.md
+      - Logs: guide/logs.md
+      - Metrics: guide/metrics.md
+      - Remote: guide/remote.md
+  - Reference:
+      - CLI: reference/cli.md
+      - CLI (generated): reference/cli-generated.md
+      - Configuration: reference/config.md
+  - Operations:
+      - Upgrade to 1.0: operations/upgrade.md

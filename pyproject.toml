@@ -54,6 +54,13 @@ dev = [
   # Pinned: the mutation baseline and the config keys are version-bound.
   "mutmut==3.8.1",
 ]
+# Documentation site.
+docs = [
+  "mike>=2.2",
+  "mkdocs-click>=0.9",
+  "mkdocs-material>=9",
+  "mkdocs-static-i18n>=1",
+]
 
 [build-system]
 requires = ["hatchling"]

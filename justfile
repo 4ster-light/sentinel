@@ -29,6 +29,14 @@ test *ARGS:
 mutants *ARGS:
     uv run mutmut run "$@"
 
+# Preview the documentation at http://127.0.0.1:8000/sentinel/
+docs:
+    uv run --group docs mkdocs serve
+
+# Build the documentation and fail on warnings
+docs-check:
+    uv run --group docs mkdocs build --strict
+
 # Lint code with ruff and type check with ty
 lint:
     uv run ruff check

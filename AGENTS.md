@@ -38,6 +38,8 @@ with `nix develop -c just -l`.
 | `just fmt`                 | `ruff format` (write)                                        |
 | `just b` / `just build`    | `nix build`                                                  |
 | `just s` / `just serve`    | Serve the HTML coverage report at :8000                      |
+| `just docs`                | Preview the docs at `/sentinel/`                             |
+| `just docs-check`          | Build the docs with `--strict`                               |
 
 ## Issue pre-stage
 
