@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from sentinel_core.models import ProcessInfo, RemoteInfo
+from sentinel_core.models import ProcessInfo
 from sentinel_core.state import State, get_log_paths
 
 
@@ -25,13 +25,6 @@ class TestState:
 		state = State(state_dir=tmp_path)
 
 		assert state.remove_process_from_group(1) is False
-
-	def test_removes_remote(self, tmp_path: Path) -> None:
-		state = State(state_dir=tmp_path)
-		state.add_remote(RemoteInfo(host="host"))
-
-		assert state.remove_remote("host") is True
-		assert state.remove_remote("host") is False
 
 	def test_finds_process_by_id_name_and_numeric_string(self, tmp_path: Path) -> None:
 		state = State(state_dir=tmp_path)

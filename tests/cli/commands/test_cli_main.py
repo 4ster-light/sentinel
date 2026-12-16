@@ -1,15 +1,9 @@
 """Tests for CLI main commands"""
 
-import os
-
-import pytest
 from rich.text import Text
 from typer.testing import CliRunner
 
 from sentinel_cli import app
-from sentinel_core.config.options import parse_ionice_spec
-from sentinel_core.isolation.cgroups import group_dir
-from sentinel_core.models import CgroupConfig
 from sentinel_core.process import start_process
 from sentinel_core.state import State
 
@@ -60,21 +54,6 @@ class TestMainCommands:
 		assert result.exit_code != 0
 		assert "--instances" in result.stderr
 
-	@pytest.mark.skipif(not hasattr(os, "geteuid"), reason="POSIX-only user switching")
-	def test_run_command_with_user(self, state: State):
-		result = runner.invoke(app, ["run", "sleep", "5", "--name", "user_cli_test", "--user", str(os.geteuid())])
-		assert result.exit_code == 0
-		reloaded_state = State()
-		info = reloaded_state.find_process_by_name("user_cli_test")
-		assert info is not None
-		assert info.user is not None
-
-	@pytest.mark.skipif(os.name == "nt", reason="POSIX-only user switching")
-	def test_run_command_rejects_unknown_user(self, state: State):
-		result = runner.invoke(app, ["run", "sleep", "5", "--name", "unknown_user", "--user", "__missing_user__"])
-		assert result.exit_code != 0
-		assert "not found" in result.stderr.lower()
-
 	def test_run_command_rejects_empty_command(self, state: State):
 		result = runner.invoke(app, ["run", "   ", "--name", "empty_cli_cmd"])
 		assert result.exit_code != 0
@@ -91,192 +70,16 @@ class TestMainCommands:
 		assert info is not None
 		assert info.cwd == str(tmp_path)
 
-	def test_run_command_with_http_health_check(self, state: State):
-		result = runner.invoke(
-			app,
-			[
-				"run",
-				"echo",
-				"test",
-				"--name",
-				"health_http_test",
-				"--health-http",
-				"http://127.0.0.1:8080/health",
-			],
-		)
-		assert result.exit_code == 0
-		assert "Health checks are configured" in result.stdout
-
-		reloaded_state = State()
-		info = reloaded_state.find_process_by_name("health_http_test")
-		assert info is not None
-		assert info.health_check is not None
-		assert info.health_check.kind == "http"
-		assert info.health_check.target == "http://127.0.0.1:8080/health"
-
-	def test_run_command_with_tcp_health_check(self, state: State):
-		result = runner.invoke(
-			app,
-			[
-				"run",
-				"echo",
-				"test",
-				"--name",
-				"health_tcp_test",
-				"--health-tcp",
-				"127.0.0.1:8080",
-			],
-		)
-		assert result.exit_code == 0
-
-		reloaded_state = State()
-		info = reloaded_state.find_process_by_name("health_tcp_test")
-		assert info is not None
-		assert info.health_check is not None
-		assert info.health_check.kind == "tcp"
-		assert info.health_check.target == "127.0.0.1:8080"
-
-	def test_run_command_rejects_multiple_health_check_types(self, state: State):
-		result = runner.invoke(
-			app,
-			[
-				"run",
-				"echo",
-				"test",
-				"--health-http",
-				"http://127.0.0.1:8080/health",
-				"--health-tcp",
-				"127.0.0.1:8080",
-			],
-		)
-		assert result.exit_code != 0
-		assert "Use only one" in result.stderr
-
-	def test_run_command_rejects_invalid_health_failures(self, state: State):
-		result = runner.invoke(
-			app, ["run", "echo", "test", "--health-http", "http://127.0.0.1", "--health-failures", "0"]
-		)
-		assert result.exit_code != 0
-		assert "--health-failures" in result.stderr
-
 	def test_run_command_rejects_invalid_startup_timeout(self, state: State):
 		result = runner.invoke(app, ["run", "sleep", "5", "--name", "sto_timeout_bad", "--startup-timeout", "0"])
 		assert result.exit_code != 0
 		assert "startup-timeout" in result.stderr
 
-	def test_run_command_rejects_invalid_nice(self, state: State):
-		result = runner.invoke(app, ["run", "sleep", "5", "--name", "nice_bad", "--nice", "99"])
-		assert result.exit_code != 0
-		assert "nice" in result.stderr.lower()
-
-	def test_run_command_rejects_invalid_ionice(self, state: State):
-		result = runner.invoke(app, ["run", "sleep", "5", "--name", "ionice_bad", "--ionice", "nope"])
-		assert result.exit_code != 0
-
-	def test_parse_ionice_option(self) -> None:
-		assert parse_ionice_spec(None) == (None, None)
-		assert parse_ionice_spec("idle") == ("idle", None)
-		assert parse_ionice_spec("best-effort") == ("best_effort", None)
-		assert parse_ionice_spec("best-effort:6") == ("best_effort", 6)
-		with pytest.raises(ValueError, match="between 0 and 7"):
-			parse_ionice_spec("best-effort:99")
-
-	def test_run_command_with_autoscale(self, state: State):
-		result = runner.invoke(
-			app,
-			["run", "echo", "test", "--name", "web", "--scale", "2-4", "--autoscale", "cpu:80:40"],
-		)
-
-		assert result.exit_code == 0, result.output
-		assert "Autoscaling is configured but daemon is not running" in result.stdout
-		info = State().find_process_by_name("web-1")
-		assert info is not None
-		assert info.autoscale is not None
-		assert (info.autoscale.cpu_high, info.autoscale.cpu_low) == (80.0, 40.0)
-
-	def test_run_command_rejects_autoscale_without_scale(self, state: State):
-		result = runner.invoke(app, ["run", "echo", "test", "--name", "noscale", "--autoscale", "cpu:80:40"])
-
-		assert result.exit_code != 0
-		assert "requires --scale" in result.stderr
-
-	def test_run_command_rejects_invalid_autoscale_spec(self, state: State):
-		result = runner.invoke(
-			app, ["run", "echo", "test", "--name", "badspec", "--scale", "2-4", "--autoscale", "cpu:40"]
-		)
-
-		assert result.exit_code != 0
-		assert "invalid autoscale spec" in result.stderr
-
-	def test_run_command_with_autoscale_tuning(self, state: State):
-		result = runner.invoke(
-			app,
-			[
-				"run",
-				"echo",
-				"test",
-				"--name",
-				"tuned",
-				"--scale",
-				"2-4",
-				"--autoscale",
-				"cpu:80:40",
-				"--autoscale-cooldown",
-				"15",
-				"--autoscale-step",
-				"2",
-			],
-		)
-
-		assert result.exit_code == 0, result.output
-		info = State().find_process_by_name("tuned-1")
-		assert info is not None
-		assert info.autoscale is not None
-		assert (info.autoscale.cooldown_seconds, info.autoscale.step) == (15.0, 2)
-
-	def test_run_command_rejects_tuning_without_autoscale(self, state: State):
-		result = runner.invoke(
-			app,
-			["run", "echo", "test", "--name", "notuned", "--scale", "2-4", "--autoscale-cooldown", "15"],
-		)
-
-		assert result.exit_code != 0
-		assert "--autoscale-cooldown" in result.stderr
-
-	def test_run_command_applies_the_limits(self, state: State, cgroup_root):
-		result = runner.invoke(
-			app,
-			["run", "sleep", "5", "--name", "limited", "--cpus", "1", "--memory", "512M", "--pids-limit", "5"],
-		)
-
-		assert result.exit_code == 0, result.output
-
-		info = State().find_process_by_name("limited")
-		assert info is not None
-		assert info.cgroup == CgroupConfig(cpus=1.0, memory_bytes=512 * 1024**2, pids_limit=5)
-		leaf = group_dir("limited")
-		assert (leaf / "cpu.max").read_text(encoding="utf-8") == "100000 100000"
-
-	def test_run_command_rejects_limits_with_docker(self, state: State):
-		result = runner.invoke(app, ["run", "sleep", "5", "--name", "boxed", "--docker-image", "alpine", "--cpus", "1"])
-
-		assert result.exit_code != 0
-		assert "--docker-image cannot be combined with --cpus" in result.stderr
-
-	def test_run_command_rejects_invalid_memory(self, state: State):
-		result = runner.invoke(app, ["run", "sleep", "5", "--name", "memspec", "--memory", "512X"])
-
-		assert result.exit_code != 0
-		assert "invalid --memory" in result.stderr
-
 	def test_list_command_empty(self):
 		"""Test list command with no processes"""
 		result = runner.invoke(app, ["list"])
 		assert result.exit_code == 0
-		# Either shows no processes or an empty table
 		assert "No processes" in result.stdout or "ID" in result.stdout
-		if "ID" in result.stdout:
-			assert "USER" in result.stdout
 
 	def test_list_command_with_processes(self, state: State):
 		"""Test list command with processes"""
@@ -337,7 +140,7 @@ class TestMainCommands:
 		result = runner.invoke(app, ["status", str(info.id)])
 		assert result.exit_code == 0
 		assert "statustest" in result.stdout
-		assert "User:" in result.stdout
+		assert "Group:" in result.stdout
 
 	def test_status_command_by_name(self, state: State):
 		"""Test getting status by name"""

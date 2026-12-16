@@ -13,14 +13,12 @@
 | `sentinel startall` | Start all stopped processes |
 | `sentinel restartall` | Restart all managed processes |
 | `sentinel up` | Start a stack from a config file |
-| `sentinel daemon` | Manage the restart monitor daemon |
+| `sentinel daemon` | Manage the local restart monitor |
 | `sentinel group` | Manage process groups |
 | `sentinel cluster` | Manage process clusters |
 | `sentinel port` | Manage port allocations |
-| `sentinel startup` | Generate startup scripts |
-| `sentinel metrics` | Export process metrics |
-| `sentinel dashboard` | Serve a web monitoring dashboard |
-| `sentinel remote` | Manage remote hosts via SSH |
+| `sentinel dashboard` / `sentinel dash` | Show the read-only live process table |
+| `sentinel unit` | Generate delegation units from recorded processes |
 
 Run `sentinel <command> --help` for the options of one command.
 
@@ -42,12 +40,26 @@ sentinel daemon status
 sentinel daemon stop
 ```
 
-## Startup scripts
+The daemon restarts processes with the restart flag and cleans up dead records. It does not start on boot.
+
+## Dashboard
 
 ```bash
-sentinel startup systemd --name web --cwd /srv/web --restart python app.py
-sentinel startup initd --name web --cwd /srv/web --user deploy -- python app.py
-sentinel startup windows --name web --cwd C:\srv\web --restart python app.py
+sentinel dashboard
+sentinel dash
+sentinel dashboard --refresh 5
+sentinel dashboard --once
 ```
 
-This page is a draft. The command reference will be generated from Typer with `mkdocs-click` before 1.0.
+The view is read-only.
+
+## systemd handoff
+
+```bash
+sentinel unit systemd api
+sentinel unit systemd --group web
+```
+
+The command prints a unit and the `systemctl --user` steps. It does not install the unit.
+
+This page is a draft. The full command reference is generated from Typer in [CLI (generated)](cli-generated.md).

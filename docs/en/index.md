@@ -6,11 +6,11 @@ hide:
 <div class="hero" markdown>
 <div class="hero-copy" markdown>
 
-<p class="kicker">Process orchestrator</p>
+<p class="kicker">Local process runner</p>
 
-# Supervise any process.
+# Run the commands of this project.
 
-<p class="lede">Start a command. Sentinel keeps it alive, rotates its logs and shows its state. No service manager and no daemon required.</p>
+<p class="lede">Start a command. Sentinel records its state, rotates its logs and shows what runs. No service files and no privileged setup.</p>
 
 <div class="actions">
 <a href="quickstart.md" class="md-button md-button--primary">Get started</a>
@@ -23,7 +23,7 @@ hide:
 
 <div class="terminal">
 <div class="terminal-head">sentinel</div>
-<div class="terminal-body"><span class="p">$</span> sentinel run worker.py
+<div class="terminal-body"><span class="p">$</span> sentinel run worker.py --name worker
 <span class="ok">started</span> worker (pid 4821)
 
 <span class="p">$</span> sentinel list
@@ -44,33 +44,33 @@ hide:
 
     ---
 
-    Start, stop, restart and inspect a process by name or ID. Keep its logs, group and cluster together.
+    Start, stop, restart and inspect a command by name or ID. Keep logs, groups and clusters in one local state.
 
     [:octicons-arrow-right-24: Process guide](guide/processes.md)
 
--   :material-shield-lock-outline:{ .lg .middle } **Isolation**
+-   :material-monitor-dashboard:{ .lg .middle } **Live view**
 
     ---
 
-    Run a process in a container, or bound a native process with cgroups v2 CPU, memory and PID limits.
+    Watch processes and groups in a read-only Rich table with `sentinel dashboard` or `sentinel dash`.
 
-    [:octicons-arrow-right-24: Isolation](guide/isolation.md)
+    [:octicons-arrow-right-24: Dashboard](guide/dashboard.md)
 
--   :material-chart-timeline-variant:{ .lg .middle } **Observability**
-
-    ---
-
-    Read CPU and memory metrics, expose Prometheus text, run health checks and restart on failure.
-
-    [:octicons-arrow-right-24: Metrics](guide/metrics.md)
-
--   :material-server-network:{ .lg .middle } **Remote control**
+-   :material-lan-connect:{ .lg .middle } **systemd handoff**
 
     ---
 
-    Manage another host over SSH with the same commands and the same state model.
+    Generate a systemd user unit from a recorded process and print the `systemctl` steps.
 
-    [:octicons-arrow-right-24: Remote hosts](guide/remote.md)
+    [:octicons-arrow-right-24: systemd handoff](guide/systemd.md)
+
+-   :material-border-outside:{ .lg .middle } **Clear boundaries**
+
+    ---
+
+    Use Nix or devenv for environments, containers or `systemd-run` for isolation and Prometheus for history.
+
+    [:octicons-arrow-right-24: Scope](operations/scope.md)
 
 </div>
 
@@ -100,9 +100,9 @@ See [Install](install.md) for every channel.
 ## Your first process
 
 ```bash
-sentinel run "python worker.py" --name worker --restart
+sentinel run "python worker.py" --name worker
 sentinel list
 sentinel logs worker --follow
 ```
 
-Sentinel keeps state in `~/.sentinel/`. The `list` and `status` commands run one restart check when the daemon is not active.
+Sentinel keeps state in `~/.sentinel/`. `list` and `status` are read-only. To restart a process after exit, run `sentinel daemon start`. For boot and long-lived services, use `sentinel unit systemd`.

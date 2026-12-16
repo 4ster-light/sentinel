@@ -1,4 +1,4 @@
-"""Value tests for the process priority and status helpers"""
+"""Value tests for process status helpers"""
 
 from types import SimpleNamespace
 from typing import NoReturn
@@ -6,7 +6,6 @@ from typing import NoReturn
 import psutil
 import pytest
 
-import sentinel_core.process.priority as priority
 import sentinel_core.process.status as status_ops
 from sentinel_core.errors import ProcessIdentityError
 from sentinel_core.models import ProcessInfo, ProcessStatus
@@ -24,130 +23,6 @@ def info() -> ProcessInfo:
 		stdout_log="",
 		stderr_log="",
 	)
-
-
-class FakeProc:
-	def __init__(self) -> None:
-		self.nice_calls: list[int] = []
-		self.ionice_calls: list[tuple[object, ...]] = []
-		self.nice_error: Exception | None = None
-		self.ionice_error: Exception | None = None
-
-	def nice(self, value: int) -> None:
-		self.nice_calls.append(value)
-		if self.nice_error is not None:
-			raise self.nice_error
-
-	def ionice(self, *args: object) -> None:
-		self.ionice_calls.append(args)
-		if self.ionice_error is not None:
-			raise self.ionice_error
-
-
-def use_proc(monkeypatch: pytest.MonkeyPatch, proc: object) -> None:
-	monkeypatch.setattr(priority.psutil, "Process", lambda pid: proc)
-
-
-class TestProcessPriority:
-	def test_sets_nice_without_ionice(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		proc = FakeProc()
-		use_proc(monkeypatch, proc)
-
-		assert priority._apply_process_priority(1, 5, None, None) == []
-		assert proc.nice_calls == [5]
-		assert proc.ionice_calls == []
-
-	def test_reports_a_nice_failure(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		proc = FakeProc()
-		proc.nice_error = PermissionError("denied")
-		use_proc(monkeypatch, proc)
-
-		assert priority._apply_process_priority(1, 5, None, None) == [
-			"Could not set CPU priority (nice=5): denied. Using default CPU priority."
-		]
-
-	def test_idle_class(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		proc = FakeProc()
-		use_proc(monkeypatch, proc)
-
-		assert priority._apply_process_priority(1, None, "idle", None) == []
-		assert proc.ionice_calls == [(psutil.IOPRIO_CLASS_IDLE,)]
-
-	def test_best_effort_default_priority(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		proc = FakeProc()
-		use_proc(monkeypatch, proc)
-
-		assert priority._apply_process_priority(1, None, "best_effort", None) == []
-		assert proc.ionice_calls == [(psutil.IOPRIO_CLASS_BE, 4)]
-
-	def test_best_effort_given_priority(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		proc = FakeProc()
-		use_proc(monkeypatch, proc)
-
-		assert priority._apply_process_priority(1, None, "best_effort", 6) == []
-		assert proc.ionice_calls == [(psutil.IOPRIO_CLASS_BE, 6)]
-
-	def test_best_effort_rejects_an_out_of_range_priority(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		use_proc(monkeypatch, FakeProc())
-
-		with pytest.raises(ValueError, match="best-effort priority must be between 0 and 7"):
-			priority._apply_process_priority(1, None, "best_effort", 8)
-
-	def test_realtime_default_priority(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		proc = FakeProc()
-		use_proc(monkeypatch, proc)
-
-		assert priority._apply_process_priority(1, None, "realtime", None) == []
-		assert proc.ionice_calls == [(psutil.IOPRIO_CLASS_RT, 0)]
-
-	def test_realtime_given_priority(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		proc = FakeProc()
-		use_proc(monkeypatch, proc)
-
-		assert priority._apply_process_priority(1, None, "realtime", 3) == []
-		assert proc.ionice_calls == [(psutil.IOPRIO_CLASS_RT, 3)]
-
-	def test_realtime_rejects_an_out_of_range_priority(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		use_proc(monkeypatch, FakeProc())
-
-		with pytest.raises(ValueError, match="realtime priority must be between 0 and 7"):
-			priority._apply_process_priority(1, None, "realtime", 9)
-
-	def test_rejects_an_unknown_class(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		use_proc(monkeypatch, FakeProc())
-
-		with pytest.raises(ValueError, match="unknown ionice class: weird"):
-			priority._apply_process_priority(1, None, "weird", None)
-
-	def test_reports_a_platform_without_ionice(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		proc = FakeProc()
-		use_proc(monkeypatch, proc)
-		monkeypatch.delattr(psutil, "IOPRIO_CLASS_IDLE")
-
-		assert priority._apply_process_priority(1, None, "idle", None) == [
-			"I/O scheduling class (ionice) is not available on this platform; ionice was skipped."
-		]
-		assert proc.ionice_calls == []
-
-	def test_reports_a_process_without_ionice(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		class NoIonice:
-			def nice(self, value: int) -> None:
-				pass
-
-		monkeypatch.setattr(priority.psutil, "Process", lambda pid: NoIonice())
-
-		assert priority._apply_process_priority(1, None, "best_effort", None) == [
-			"I/O scheduling class (ionice) is not available on this platform; ionice was skipped."
-		]
-
-	def test_reports_an_ionice_failure(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		proc = FakeProc()
-		proc.ionice_error = PermissionError("denied")
-		use_proc(monkeypatch, proc)
-
-		assert priority._apply_process_priority(1, None, "best_effort", None) == [
-			"Could not apply ionice (best_effort): denied. Using default I/O scheduling."
-		]
 
 
 class StatusProc:

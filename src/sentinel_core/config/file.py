@@ -15,30 +15,31 @@ PROCESS_KEYS = frozenset(
 	{
 		"cmd",
 		"restart",
-		"user",
 		"group",
 		"env_file",
 		"cwd",
-		"health_http",
-		"health_tcp",
-		"health_interval",
-		"health_timeout",
-		"health_failures",
 		"startup_timeout",
 		"instances",
 		"scale",
-		"autoscale",
 		"depends_on",
-		"nice",
-		"ionice",
-		"cpus",
-		"memory",
-		"pids_limit",
-		"docker",
 	}
 )
 
-DOCKER_KEYS = frozenset({"image", "ports", "volumes", "engine"})
+REMOVED_PROCESS_KEYS = {
+	"user": "run the process as another user with systemd-run or a systemd unit",
+	"health_http": "use the systemd unit and its readiness checks",
+	"health_tcp": "use the systemd unit and its readiness checks",
+	"health_interval": "use the systemd unit and its readiness checks",
+	"health_timeout": "use the systemd unit and its readiness checks",
+	"health_failures": "use the systemd unit and its readiness checks",
+	"autoscale": "use an orchestrator for autoscaling",
+	"nice": "use systemd-run or systemd scheduling settings",
+	"ionice": "use systemd-run or systemd scheduling settings",
+	"cpus": "use systemd-run, cgroups or a container for resource limits",
+	"memory": "use systemd-run, cgroups or a container for resource limits",
+	"pids_limit": "use systemd-run, cgroups or a container for resource limits",
+	"docker": "run the command in a container directly",
+}
 
 
 def discover_config(directory: Path | None = None) -> Path | None:
@@ -101,66 +102,26 @@ def _process_options(path: Path, name: str, table: dict[str, Any], secrets_file:
 	if "name" in table:
 		raise _cited(path, name, "'name' is not allowed; the table key already names the process")
 	for key in table:
+		if key in REMOVED_PROCESS_KEYS:
+			raise _cited(path, name, f"'{key}' was removed in 1.0; {REMOVED_PROCESS_KEYS[key]}")
 		if key not in PROCESS_KEYS:
 			raise _cited(path, name, f"unknown key '{key}'")
 	if "cmd" not in table:
 		raise _cited(path, name, "'cmd' is required")
 
-	image, ports, volumes, engine = (
-		_docker_options(path, name, table["docker"]) if "docker" in table else (None, [], [], None)
-	)
 	return StartOptions(
 		cmd=_command(path, name, table),
 		name=name,
 		restart=_boolean(path, name, table, "restart"),
-		user=_optional_string(path, name, table, "user"),
 		group=_optional_string(path, name, table, "group"),
 		env_file=_optional_string(path, name, table, "env_file"),
 		secrets_file=secrets_file,
 		cwd=_optional_string(path, name, table, "cwd"),
-		health_http=_optional_string(path, name, table, "health_http"),
-		health_tcp=_optional_string(path, name, table, "health_tcp"),
-		health_interval=_number(path, name, table, "health_interval", default=30.0),
-		health_timeout=_number(path, name, table, "health_timeout", default=3.0),
-		health_failures=_integer(path, name, table, "health_failures", default=3),
 		startup_timeout_seconds=_optional_number(path, name, table, "startup_timeout"),
 		instances=_integer(path, name, table, "instances", default=1),
 		scale=_optional_string(path, name, table, "scale"),
-		autoscale=_string_list(path, name, table, "autoscale"),
 		depends_on=_string_list(path, name, table, "depends_on"),
-		nice=_optional_integer(path, name, table, "nice"),
-		ionice=_optional_string(path, name, table, "ionice"),
-		cpus=_optional_number(path, name, table, "cpus"),
-		memory=_optional_string(path, name, table, "memory"),
-		pids_limit=_optional_integer(path, name, table, "pids_limit"),
-		docker_image=image,
-		docker_ports=ports,
-		docker_volumes=volumes,
-		docker_engine=engine,
 	)
-
-
-def _docker_options(path: Path, name: str, table: Any) -> tuple[str, list[str], list[str], str | None]:
-	if not isinstance(table, dict):
-		raise _cited(path, name, "'docker' must be a table")
-	for key in table:
-		if key not in DOCKER_KEYS:
-			raise _cited(path, name, f"unknown docker key '{key}'")
-	if "image" not in table:
-		raise _cited(path, name, "'docker.image' is required")
-	image = table["image"]
-	if not isinstance(image, str) or not image.strip():
-		raise _cited(path, name, "'docker.image' must be a string")
-	ports = table.get("ports")
-	if ports is not None and not _is_string_list(ports):
-		raise _cited(path, name, "'docker.ports' must be a list of strings")
-	volumes = table.get("volumes")
-	if volumes is not None and not _is_string_list(volumes):
-		raise _cited(path, name, "'docker.volumes' must be a list of strings")
-	engine = table.get("engine")
-	if engine is not None and not isinstance(engine, str):
-		raise _cited(path, name, "'docker.engine' must be a string")
-	return image, list(ports or []), list(volumes or []), engine
 
 
 def _command(path: Path, name: str, table: dict[str, Any]) -> str:
@@ -202,11 +163,6 @@ def _optional_integer(path: Path, name: str, table: dict[str, Any], key: str) ->
 	if isinstance(value, bool) or not isinstance(value, int):
 		raise _cited(path, name, f"'{key}' must be an integer")
 	return value
-
-
-def _number(path: Path, name: str, table: dict[str, Any], key: str, default: float) -> float:
-	value = _optional_number(path, name, table, key)
-	return default if value is None else value
 
 
 def _optional_number(path: Path, name: str, table: dict[str, Any], key: str) -> float | None:

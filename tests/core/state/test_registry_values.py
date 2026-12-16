@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from sentinel_core.models import ProcessInfo, RemoteInfo
+from sentinel_core.models import ProcessInfo
 from sentinel_core.state import registries
 from sentinel_core.state.store import StateStore, empty_state_data
 
@@ -31,7 +31,7 @@ def process(name: str = "api", ident: int = 1) -> ProcessInfo:
 
 class TestStateStore:
 	def test_empty_state_shape(self) -> None:
-		assert empty_state_data() == {"next_id": 1, "processes": {}, "ports": {}, "groups": {}, "remotes": {}}
+		assert empty_state_data() == {"next_id": 1, "processes": {}, "ports": {}, "groups": {}}
 
 	def test_load_creates_the_directories(self, tmp_path: Path) -> None:
 		store = new_store(tmp_path)
@@ -227,27 +227,6 @@ class TestGroupRegistry:
 
 		assert groups.remove_process(1) is True
 		assert groups.remove_process(99) is False
-
-
-class TestRemoteRegistry:
-	def test_add_sets_the_created_at(self, tmp_path: Path) -> None:
-		registry = registries.RemoteRegistry(new_store(tmp_path))
-		info = RemoteInfo(host="example.com")
-
-		added = registry.add(info)
-
-		assert added is info
-		assert info.created_at
-		assert registry.get("example.com") == info
-		assert registry.all() == [info]
-		assert registry.add(RemoteInfo(host="example.com")) is None
-
-	def test_remove(self, tmp_path: Path) -> None:
-		registry = registries.RemoteRegistry(new_store(tmp_path))
-		registry.add(RemoteInfo(host="example.com"))
-
-		assert registry.remove("example.com") is True
-		assert registry.remove("example.com") is False
 
 
 class TestPortHelpers:

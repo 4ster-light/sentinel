@@ -9,14 +9,8 @@ import psutil
 import pytest
 
 import sentinel_core.orchestration.restart as monitor
-from sentinel_core.models import HealthCheckConfig, ProcessInfo
+from sentinel_core.models import ProcessInfo
 from sentinel_core.state import State
-
-
-def health() -> HealthCheckConfig:
-	return HealthCheckConfig(
-		kind="tcp", target="localhost:9000", interval_seconds=10.0, timeout_seconds=2.0, failure_threshold=3
-	)
 
 
 def info(
@@ -26,8 +20,6 @@ def info(
 	stopped: bool = False,
 	restart: bool = False,
 	create_time: float | None = 1.0,
-	check: HealthCheckConfig | None = None,
-	failures: int = 0,
 ) -> ProcessInfo:
 	return ProcessInfo(
 		id=ident,
@@ -41,8 +33,6 @@ def info(
 		stderr_log=f"/tmp/{name}.err",
 		stopped=stopped,
 		create_time=create_time,
-		health_check=check,
-		health_failures=failures,
 	)
 
 
@@ -89,7 +79,7 @@ class TestScan:
 		assert rotated == []
 		assert outcome.to_restart == []
 		assert outcome.to_cleanup == []
-		assert outcome.health_updated == []
+		assert outcome.updated == []
 
 	def test_rotates_each_running_process(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		rotated: list[tuple[str, str]] = []
@@ -114,7 +104,7 @@ class TestScan:
 
 		outcome = monitor._scan(subject)
 
-		assert outcome.health_updated == [target]
+		assert outcome.updated == [target]
 
 	def test_reports_an_identity_error(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		monkeypatch.setattr(monitor, "rotate_process_logs", lambda out, err: None)
@@ -158,62 +148,6 @@ class TestScan:
 		subject, _ = state([target])
 
 		assert monitor._scan(subject).to_cleanup == [target]
-
-	def test_skips_health_when_it_is_not_due(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		monkeypatch.setattr(monitor, "rotate_process_logs", lambda out, err: None)
-		monkeypatch.setattr(monitor, "managed_process", lambda target: object())
-		monkeypatch.setattr(monitor.should_run_health_check, "__call__", lambda target: False, raising=False)
-		monkeypatch.setattr(monitor, "should_run_health_check", lambda target: False)
-		target = info(check=health())
-		subject, _ = state([target])
-
-		outcome = monitor._scan(subject)
-
-		assert outcome.health_updated == []
-
-	def test_resets_failures_when_healthy(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		monkeypatch.setattr(monitor, "rotate_process_logs", lambda out, err: None)
-		monkeypatch.setattr(monitor, "managed_process", lambda target: object())
-		monkeypatch.setattr(monitor, "should_run_health_check", lambda target: True)
-		monkeypatch.setattr(monitor, "run_health_check", lambda target: True)
-		monkeypatch.setattr(monitor, "_now_isoformat", lambda: "now")
-		target = info(check=health(), failures=2)
-		subject, _ = state([target])
-
-		outcome = monitor._scan(subject)
-
-		assert target.health_failures == 0
-		assert target.health_last_checked_at == "now"
-		assert outcome.health_updated == [target]
-
-	def test_increments_failures_when_unhealthy(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		monkeypatch.setattr(monitor, "rotate_process_logs", lambda out, err: None)
-		monkeypatch.setattr(monitor, "managed_process", lambda target: object())
-		monkeypatch.setattr(monitor, "should_run_health_check", lambda target: True)
-		monkeypatch.setattr(monitor, "run_health_check", lambda target: False)
-		monkeypatch.setattr(monitor, "_now_isoformat", lambda: "now")
-		target = info(check=health(), failures=0)
-		subject, _ = state([target])
-
-		outcome = monitor._scan(subject)
-
-		assert target.health_failures == 1
-		assert outcome.health_updated == [target]
-		assert outcome.to_restart == []
-
-	def test_restarts_at_the_failure_threshold(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		monkeypatch.setattr(monitor, "rotate_process_logs", lambda out, err: None)
-		monkeypatch.setattr(monitor, "managed_process", lambda target: object())
-		monkeypatch.setattr(monitor, "should_run_health_check", lambda target: True)
-		monkeypatch.setattr(monitor, "run_health_check", lambda target: False)
-		monkeypatch.setattr(monitor, "_now_isoformat", lambda: "now")
-		target = info(check=health(), failures=2, restart=True)
-		subject, _ = state([target])
-
-		outcome = monitor._scan(subject)
-
-		assert target.health_failures == 3
-		assert outcome.to_restart == [target]
 
 
 class TestApply:
@@ -266,12 +200,12 @@ class TestApply:
 
 		assert monitor._apply_cleanups(subject, [target]) == []
 
-	def test_applies_health_updates(self) -> None:
+	def test_applies_updates(self) -> None:
 		first = info()
 		second = info(ident=2)
 		subject, fake = state([first, second])
 
-		monitor._apply_health_updates(subject, [first, second])
+		monitor._apply_updates(subject, [first, second])
 
 		assert fake.added == [first, second]
 
@@ -326,16 +260,11 @@ class TestMonitorLifecycle:
 	def test_callbacks_are_optional_and_forwarded(self) -> None:
 		subject = monitor.RestartMonitor(0.1)
 		restarts: list[tuple[ProcessInfo, ProcessInfo]] = []
-		scales: list[tuple[str, int, int]] = []
 		subject._on_restart(info(), info(ident=2))
-		subject._on_scale("web", 1, 2)
 		subject.set_restart_callback(lambda a, b: restarts.append((a, b)))
-		subject.set_scale_callback(lambda name, before, after: scales.append((name, before, after)))
 		subject._on_restart(info(), info(ident=2))
-		subject._on_scale("web", 1, 2)
 
 		assert len(restarts) == 1
-		assert scales == [("web", 1, 2)]
 
 	def test_context_manager_starts_and_stops(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		calls: list[str] = []
@@ -348,10 +277,10 @@ class TestMonitorLifecycle:
 		assert calls == ["start", "stop"]
 
 	def test_check_and_restart_orders_the_steps(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		outcome = monitor._ScanOutcome(to_restart=[info()], to_cleanup=[info(ident=2)], health_updated=[info(ident=3)])
+		outcome = monitor._ScanOutcome(to_restart=[info()], to_cleanup=[info(ident=2)], updated=[info(ident=3)])
 		calls: list[str] = []
 		monkeypatch.setattr(monitor, "_scan", lambda state: outcome)
-		monkeypatch.setattr(monitor, "_apply_health_updates", lambda state, updated: calls.append("health"))
+		monkeypatch.setattr(monitor, "_apply_updates", lambda state, updated: calls.append("updates"))
 		monkeypatch.setattr(
 			monitor, "_apply_cleanups", lambda state, cleanup, callback: calls.append("cleanup") or ["cleaned"]
 		)
@@ -362,7 +291,7 @@ class TestMonitorLifecycle:
 
 		restarted, cleaned = monitor.check_and_restart_processes(subject)
 
-		assert calls == ["health", "cleanup", "restart"]
+		assert calls == ["updates", "cleanup", "restart"]
 		assert restarted == ["restarted"]
 		assert cleaned == ["cleaned"]
 
@@ -378,11 +307,10 @@ class TestMonitorLifecycle:
 
 		subject._stop_event = cast(Event, StopEvent())
 		monkeypatch.setattr(monitor, "check_and_restart_processes", lambda state, on_restart: calls.append("check"))
-		monkeypatch.setattr(monitor, "apply_autoscaling", lambda state, last, on_scale: calls.append("scale"))
 
 		subject._monitor_loop()
 
-		assert calls == ["check", "scale"]
+		assert calls == ["check"]
 
 	def test_initial_state(self) -> None:
 		subject = monitor.RestartMonitor(0.25)
@@ -392,8 +320,6 @@ class TestMonitorLifecycle:
 		assert subject._running is False
 		assert subject._stop_event.is_set() is False
 		assert subject._restart_callback is None
-		assert subject._scale_callback is None
-		assert subject._autoscale_adjustments == {}
 
 	def test_default_interval(self) -> None:
 		assert monitor.RestartMonitor()._check_interval == 5.0
@@ -411,7 +337,6 @@ class TestMonitorLifecycle:
 
 		subject._stop_event = cast(Event, StopEvent())
 		monkeypatch.setattr(monitor, "check_and_restart_processes", lambda state, on_restart: None)
-		monkeypatch.setattr(monitor, "apply_autoscaling", lambda state, last, on_scale: None)
 
 		subject._monitor_loop()
 

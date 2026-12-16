@@ -1,20 +1,17 @@
 [project]
 name = "sentinel-pm"
 version = "0.3.4"
-description = "A lightweight, language-agnostic, process orchestrator with advanced features for developers and DevOps"
+description = "A lightweight, language-agnostic, local process runner for developers and DevOps"
 readme = "README.md"
 license = { file = "LICENSE" }
 keywords = ["process", "orchestrator", "CLI", "monitoring", "system administration", "development"]
 requires-python = ">=3.14"
 authors = [{ name = "4ster-light", email = "me@4ster.dev" }]
 dependencies = [
-  "fastapi>=0.115",
-  "jinja2>=3.1",
   "psutil>=7.2.2",
   "pyyaml>=6.0.2",
   "rich>=14.1",
   "typer>=0.21.2",
-  "uvicorn>=0.32",
 ]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -43,7 +40,6 @@ sentinel = "sentinel_cli:app"
 
 [dependency-groups]
 dev = [
-  "httpx>=0.27",
   "packaging>=26.3",
   "pytest>=9.2.0",
   "pytest-cov>=7.1.0",
@@ -67,7 +63,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/sentinel_core", "src/sentinel_cli", "src/sentinel_web"]
+packages = ["src/sentinel_core", "src/sentinel_cli"]
 
 [tool.hatch.build.targets.sdist]
 include = ["/src", "/README.md", "/LICENSE", "/pyproject.toml"]
@@ -86,21 +82,13 @@ addopts = [
   "--cov-fail-under=85",
   "--cov=sentinel_core",
   "--cov=sentinel_cli",
-  "--cov=sentinel_web",
   "--cov-report=term-missing",
   "--cov-report=html",
   "--timeout=60",
 ]
-filterwarnings = [
-  # fastapi's TestClient warns about the httpx-based starlette shim; httpx2 is not packaged for the nix sandbox yet.
-  # The warning class name differs between starlette versions, so filter on the builtin parent class UserWarning.
-  "ignore:Using `httpx` with `starlette.testclient`:UserWarning",
-]
 
 [tool.mutmut]
 source_paths = ["src/"]
-# The template tests read golden files; copy them into the work tree.
-also_copy = ["tests/support/golden"]
 # The fork runner reaps a stray child from the clean run and aborts with KeyError.
 process_isolation = "forkserver"
 # mutmut drives pytest, so drop the parallel and coverage addopts and cap slow tests.
@@ -110,9 +98,6 @@ pytest_add_cli_args_test_selection = [
   # and mutmut's config load then fails from the per-test cwd.
   "--deselect",
   "tests/cli/commands/test_cli_daemon.py::TestDaemonCommands::test_daemon_start_and_stop",
-  # The real-container test needs a live engine; the builders have unit tests.
-  "--deselect",
-  "tests/integration/test_docker_integration.py::TestRealContainerLifecycle::test_run_and_stop_a_real_container",
 ]
 
 [tool.ruff]

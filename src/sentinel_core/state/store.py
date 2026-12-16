@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from sentinel_core.models import GroupInfo, PortInfo, ProcessInfo, RemoteInfo
+from sentinel_core.models import GroupInfo, PortInfo, ProcessInfo
 
 STATE_FILENAME = "state.json"
 LOCK_FILENAME = "state.json.lock"
@@ -24,7 +24,7 @@ _CORRUPTION_ERRORS = (json.JSONDecodeError, KeyError, TypeError, ValueError, Att
 
 
 def empty_state_data() -> dict[str, Any]:
-	return {"next_id": 1, "processes": {}, "ports": {}, "groups": {}, "remotes": {}}
+	return {"next_id": 1, "processes": {}, "ports": {}, "groups": {}}
 
 
 def _validate_data(data: dict[str, Any]) -> None:
@@ -33,7 +33,6 @@ def _validate_data(data: dict[str, Any]) -> None:
 	{int(k): ProcessInfo.from_dict(v) for k, v in data["processes"].items()}
 	{int(k): PortInfo.from_dict(v) for k, v in data["ports"].items()}
 	{k: GroupInfo.from_dict(v) for k, v in data["groups"].items()}
-	{k: RemoteInfo.from_dict(v) for k, v in data["remotes"].items()}
 
 
 class StateStore:
@@ -102,6 +101,7 @@ class StateStore:
 	def _parse(self) -> dict[str, Any]:
 		raw = json.loads(self.state_file.read_text(encoding="utf-8"))  # pragma: no mutate (UTF-8 is the encoded form)
 		data = empty_state_data() | raw
+		data.pop("remotes", None)
 		_validate_data(data)
 		return data
 

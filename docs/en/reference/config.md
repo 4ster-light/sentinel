@@ -9,27 +9,16 @@ Every process lives under `[processes.<name>]` in TOML or under `processes.<name
 | Key | Type | Meaning |
 | --- | --- | --- |
 | `cmd` | string | Command to run. Required. |
-| `restart` | bool | Restart after exit. |
-| `user` | string | System user, by name or UID. |
+| `restart` | bool | Restart after exit while the local monitor runs. |
 | `group` | string | Process group. |
-| `env_file` | string | Environment file. |
+| `env_file` | string | Explicit environment file. |
 | `cwd` | string | Working directory. |
-| `health_http` | string | HTTP health check URL. |
-| `health_tcp` | string | TCP health check target. |
-| `health_interval` | number | Seconds between checks. |
-| `health_timeout` | number | Check timeout in seconds. |
-| `health_failures` | int | Failures before restart. |
 | `startup_timeout` | number | Startup timeout in seconds. |
 | `instances` | int | Fixed instance count. |
 | `scale` | string | Cluster range, `N` or `MIN-MAX`. |
-| `autoscale` | list | Autoscale specs. |
 | `depends_on` | list | Process names that must run first. |
-| `nice` | int | CPU priority. |
-| `ionice` | string | I/O priority class and value. |
-| `cpus` | number | cgroups CPU limit. |
-| `memory` | string | cgroups memory limit. |
-| `pids_limit` | int | cgroups process limit. |
-| `docker` | table | Container settings. |
+
+Removed keys such as `user`, `health_http`, `autoscale`, `nice`, `cpus` or `docker` fail the command with a message that names the replacement tool. See [Upgrade to 1.0](../operations/upgrade.md).
 
 ## Secrets
 
@@ -48,13 +37,8 @@ restart = true
 cmd = "python app.py"
 env_file = ".env"
 cwd = "/srv/app"
-health_http = "http://localhost:8000/health"
 depends_on = ["db"]
 group = "api"
-
-[processes.box]
-cmd = "nginx -g 'daemon off;'"
-docker = { image = "nginx:alpine", ports = ["8080:80"] }
 ```
 
 ## YAML example
@@ -68,7 +52,6 @@ processes:
     cmd: python app.py
     env_file: .env
     cwd: /srv/app
-    health_http: http://localhost:8000/health
     depends_on:
       - db
     group: api

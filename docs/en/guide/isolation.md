@@ -1,36 +1,30 @@
-# Isolation
+# Isolation boundaries
 
-Sentinel runs a process as a native process or inside a container. cgroups v2 limits apply to native processes.
+Sentinel runs commands as the calling user on the host. It starts each command in a new session and signals the whole process group on stop. It does not wrap containers, write cgroup limits, change priority or switch users.
 
-## Containers
+Use the table to move a removed setting to a tool that owns that job.
 
-```bash
-sentinel run "nginx -g 'daemon off;'" --name web --restart \
-  --docker-image nginx:alpine --docker-ports 8080:80
-```
+| Removed Sentinel setting | Replacement |
+| --- | --- |
+| `--docker-image`, `--docker-ports`, `--docker-volumes`, `--docker-engine` | Run the command with `docker` or `podman`, or write a container unit for systemd. |
+| `--cpus`, `--memory`, `--pids-limit`, and the matching config keys | `systemd-run --user --scope -p CPUQuota=... -p MemoryMax=... -p TasksMax=...`, a systemd unit, or a container. |
+| `--user`, process `user` | `systemd-run --uid=USER`, a systemd unit with `User=`, or a container. |
+| `--nice`, `--ionice` | `systemd-run --nice=...` or the `Nice=` and `IOSchedulingClass=` settings of a systemd unit. |
 
-```bash
-sentinel run "postgres" --name db \
-  --docker-image postgres:17 \
-  --docker-volumes pgdata:/var/lib/postgresql/data \
-  --docker-engine podman
-```
-
-Sentinel wraps the command in `<engine> run --rm`. The engine is `docker` first, then `podman`. `--docker-engine` overrides the choice and the resolved engine is recorded with the process.
-
-`stop` runs `<engine> stop -t 10 <container>` and waits for the container to exit. The signal path stays the fallback.
-
-`--docker-image` cannot be combined with `--user`, `--nice`, `--ionice` or `--cwd`.
-
-## cgroups v2 limits
+## Container example
 
 ```bash
-sentinel run "python worker.py" --name worker \
-  --cpus 1.5 --memory 512M --pids-limit 20
+docker run --rm --name web -p 8080:80 nginx:alpine
 ```
 
-The limits land in `cpu.max`, `memory.max` and `pids.max` of a cgroups v2 leaf group. Sentinel creates a `sentinel` group under its own cgroup and one leaf group per process.
+## systemd-run example
 
-A limit needs a cgroups v2 unified hierarchy that your user can write to. Run Sentinel from a systemd unit with `Delegate=yes`, or ask an admin to delegate the group.
+```bash
+systemd-run --user --scope --unit worker --nice=5 -p MemoryMax=512M python worker.py
+```
 
-Limits apply to native processes only. A container and a cgroup limit cannot be combined.
+## Sentinel still does
+
+- Create a new session for each process.
+- Signal the whole process group on stop.
+- Check the PID creation time before it signals a recorded PID.

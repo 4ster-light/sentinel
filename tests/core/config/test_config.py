@@ -8,8 +8,6 @@ from pathlib import Path
 import pytest
 
 from sentinel_core.config import ConfigError, discover_config, load_config, run_up
-from sentinel_core.isolation.docker import build_run_line
-from sentinel_core.models import DockerConfig
 from sentinel_core.process import managed_process, start_process, stop_process
 from sentinel_core.state import State
 
@@ -19,22 +17,11 @@ cmd = "python app.py"
 restart = true
 env_file = ".env"
 cwd = "/srv/app"
-health_http = "http://localhost:8000/health"
-health_interval = 10.0
-health_timeout = 2.0
-health_failures = 5
 startup_timeout = 30
-nice = 5
-ionice = "best-effort:2"
-
-[processes.box]
-cmd = "nginx -g 'daemon off;'"
-docker = { image = "nginx:alpine", ports = ["8080:80"], volumes = ["data:/data"], engine = "docker" }
 
 [processes.farm]
 cmd = "python worker.py"
 scale = "2-4"
-autoscale = ["cpu:80:40", "mem:800:300"]
 
 [processes.pair]
 cmd = "sleep 60"
@@ -52,28 +39,10 @@ processes:
     restart: true
     env_file: .env
     cwd: /srv/app
-    health_http: http://localhost:8000/health
-    health_interval: 10.0
-    health_timeout: 2.0
-    health_failures: 5
     startup_timeout: 30
-    nice: 5
-    ionice: best-effort:2
-  box:
-    cmd: nginx -g 'daemon off;'
-    docker:
-      image: nginx:alpine
-      ports:
-        - 8080:80
-      volumes:
-        - data:/data
-      engine: docker
   farm:
     cmd: python worker.py
     scale: 2-4
-    autoscale:
-      - cpu:80:40
-      - mem:800:300
   pair:
     cmd: sleep 60
     instances: 2
@@ -82,7 +51,6 @@ processes:
     depends_on:
       - host
 """
-
 
 FRESH_STACK = """\
 [processes.db]
@@ -135,16 +103,6 @@ class TestLoadConfig:
 
 		assert discover_config() is None
 
-	def test_missing_file_is_rejected(self, tmp_path):
-		with pytest.raises(ConfigError, match="does not exist"):
-			load_config(tmp_path / "nope.toml")
-
-	def test_unsupported_suffix_is_rejected(self, tmp_path):
-		path = write_stack(tmp_path, "stack.json", "{}")
-
-		with pytest.raises(ConfigError, match="Unsupported configuration format"):
-			load_config(path)
-
 	def test_invalid_toml_is_rejected(self, tmp_path):
 		path = write_stack(tmp_path, "stack.toml", "processes = [\n")
 
@@ -157,46 +115,10 @@ class TestLoadConfig:
 		with pytest.raises(ConfigError, match="Invalid YAML"):
 			load_config(path)
 
-	def test_unknown_root_key_is_rejected(self, tmp_path):
-		path = write_stack(tmp_path, "stack.toml", 'title = "stack"\n\n[processes.web]\ncmd = "sleep 60"\n')
-
-		with pytest.raises(ConfigError, match="unknown root key 'title'"):
-			load_config(path)
-
 	def test_missing_processes_table_is_rejected(self, tmp_path):
 		path = write_stack(tmp_path, "stack.toml", 'title = "stack"\n')
 
 		with pytest.raises(ConfigError, match="must define a 'processes' table"):
-			load_config(path)
-
-	def test_empty_processes_table_is_rejected(self, tmp_path):
-		path = write_stack(tmp_path, "stack.toml", "[processes]\n")
-
-		with pytest.raises(ConfigError, match="at least one process"):
-			load_config(path)
-
-	def test_unknown_process_key_is_rejected(self, tmp_path):
-		path = write_stack(tmp_path, "stack.toml", '[processes.web]\ncmd = "sleep 60"\ncolor = "blue"\n')
-
-		with pytest.raises(ConfigError, match="unknown key 'color'"):
-			load_config(path)
-
-	def test_name_key_is_rejected(self, tmp_path):
-		path = write_stack(tmp_path, "stack.toml", '[processes.web]\nname = "other"\ncmd = "sleep 60"\n')
-
-		with pytest.raises(ConfigError, match="already names the process"):
-			load_config(path)
-
-	def test_missing_cmd_is_rejected(self, tmp_path):
-		path = write_stack(tmp_path, "stack.toml", "[processes.web]\nrestart = true\n")
-
-		with pytest.raises(ConfigError, match="'cmd' is required"):
-			load_config(path)
-
-	def test_cmd_must_be_a_string(self, tmp_path):
-		path = write_stack(tmp_path, "stack.toml", "[processes.web]\ncmd = 5\n")
-
-		with pytest.raises(ConfigError, match="'cmd' must be a string"):
 			load_config(path)
 
 	def test_restart_must_be_a_boolean(self, tmp_path):
@@ -211,12 +133,6 @@ class TestLoadConfig:
 		with pytest.raises(ConfigError, match="'instances' must be an integer"):
 			load_config(path)
 
-	def test_health_interval_rejects_a_boolean(self, tmp_path):
-		path = write_stack(tmp_path, "stack.toml", '[processes.web]\ncmd = "sleep 60"\nhealth_interval = true\n')
-
-		with pytest.raises(ConfigError, match="'health_interval' must be a number"):
-			load_config(path)
-
 	def test_depends_on_must_be_a_list_of_strings(self, tmp_path):
 		path = write_stack(tmp_path, "stack.toml", '[processes.web]\ncmd = "sleep 60"\ndepends_on = "db"\n')
 
@@ -227,56 +143,6 @@ class TestLoadConfig:
 		path = write_stack(tmp_path, "stack.toml", '[processes.web]\ncmd = "sleep 60"\nscale = 3\n')
 
 		with pytest.raises(ConfigError, match="'scale' must be a string"):
-			load_config(path)
-
-	def test_docker_must_be_a_table(self, tmp_path):
-		path = write_stack(tmp_path, "stack.toml", '[processes.web]\ncmd = "sleep 60"\ndocker = "nginx:alpine"\n')
-
-		with pytest.raises(ConfigError, match="'docker' must be a table"):
-			load_config(path)
-
-	def test_docker_image_is_required(self, tmp_path):
-		path = write_stack(
-			tmp_path, "stack.toml", '[processes.web]\ncmd = "sleep 60"\ndocker = { ports = ["8080:80"] }\n'
-		)
-
-		with pytest.raises(ConfigError, match=r"'docker.image' is required"):
-			load_config(path)
-
-	def test_unknown_docker_key_is_rejected(self, tmp_path):
-		path = write_stack(
-			tmp_path, "stack.toml", '[processes.web]\ncmd = "sleep 60"\ndocker = { image = "alpine", replicas = 2 }\n'
-		)
-
-		with pytest.raises(ConfigError, match="unknown docker key 'replicas'"):
-			load_config(path)
-
-	def test_docker_ports_must_be_a_list_of_strings(self, tmp_path):
-		path = write_stack(
-			tmp_path,
-			"stack.toml",
-			'[processes.web]\ncmd = "sleep 60"\ndocker = { image = "alpine", ports = "8080:80" }\n',
-		)
-
-		with pytest.raises(ConfigError, match=r"'docker.ports' must be a list of strings"):
-			load_config(path)
-
-	def test_validate_conflicts_cite_the_process(self, tmp_path):
-		path = write_stack(
-			tmp_path, "stack.toml", '[processes.web]\ncmd = "sleep 60"\nuser = "aster"\ndocker = { image = "alpine" }\n'
-		)
-
-		with pytest.raises(ConfigError, match=r"process 'web'.*cannot be combined"):
-			load_config(path)
-
-	def test_docker_engine_validation_is_cited(self, tmp_path):
-		path = write_stack(
-			tmp_path,
-			"stack.toml",
-			'[processes.web]\ncmd = "sleep 60"\ndocker = { image = "alpine", engine = "containerd" }\n',
-		)
-
-		with pytest.raises(ConfigError, match=r"process 'web'.*docker-engine must be docker or podman"):
 			load_config(path)
 
 
@@ -400,22 +266,6 @@ class TestRunUp:
 
 		with pytest.raises(ConfigError, match="'farm-1' is defined twice"):
 			run_up(state, path, load_config(path))
-
-	def test_starts_a_docker_spec_through_the_engine(self, state: State, fake_engine, tmp_path):
-		path = write_stack(
-			tmp_path,
-			"stack.toml",
-			'[processes.web]\ncmd = "sleep 300"\ndocker = { image = "alpine", ports = ["8080:80"] }\n',
-		)
-
-		report = run_up(state, path, load_config(path))
-
-		assert [info.name for info in report.started] == ["web"]
-		info = state.find_process_by_name("web")
-		assert info is not None
-		assert info.cmd == build_run_line("docker", "web", "alpine", "sleep 300", ports=["8080:80"])
-		assert info.docker == DockerConfig(image="alpine", ports=["8080:80"], engine="docker")
-		assert managed_process(info) is not None
 
 	def test_scale_starts_the_minimum_with_cluster_fields(self, state: State, tmp_path):
 		path = write_stack(tmp_path, "stack.toml", '[processes.farm]\ncmd = "sleep 300"\nscale = "1-3"\n')

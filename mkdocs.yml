@@ -1,5 +1,5 @@
 site_name: Sentinel
-site_description: A lightweight, language-agnostic, process orchestrator
+site_description: A lightweight, language-agnostic, local process runner
 site_url: https://4ster-light.github.io/sentinel/
 repo_url: https://github.com/4ster-light/sentinel
 repo_name: 4ster-light/sentinel
@@ -63,15 +63,16 @@ plugins:
             Guide: Guía
             Processes: Procesos
             Clusters: Clústeres
-            Isolation: Aislamiento
+            Dashboard: Panel
+            Isolation boundaries: Límites de aislamiento
             Logs: Registros
-            Metrics: Métricas
-            Remote: Remoto
+            systemd handoff: Delegación a systemd
             Reference: Referencia
             CLI: CLI
             CLI (generated): CLI (generada)
             Configuration: Configuración
             Operations: Operaciones
+            Scope: Alcance
             Upgrade to 1.0: Migración a 1.0
 
 markdown_extensions:
@@ -110,13 +111,14 @@ nav:
   - Guide:
       - Processes: guide/processes.md
       - Clusters: guide/clusters.md
-      - Isolation: guide/isolation.md
+      - Dashboard: guide/dashboard.md
+      - systemd handoff: guide/systemd.md
+      - Isolation boundaries: guide/isolation.md
       - Logs: guide/logs.md
-      - Metrics: guide/metrics.md
-      - Remote: guide/remote.md
   - Reference:
       - CLI: reference/cli.md
       - CLI (generated): reference/cli-generated.md
       - Configuration: reference/config.md
   - Operations:
+      - Scope: operations/scope.md
       - Upgrade to 1.0: operations/upgrade.md

@@ -9,7 +9,7 @@ import psutil
 import pytest
 
 import sentinel_core.orchestration.restart as monitor
-from sentinel_core.models import HealthCheckConfig, ProcessInfo
+from sentinel_core.models import ProcessInfo
 from sentinel_core.state import State
 
 
@@ -18,8 +18,6 @@ def info(
 	name: str = "api",
 	*,
 	restart: bool = False,
-	check: HealthCheckConfig | None = None,
-	failures: int = 0,
 ) -> ProcessInfo:
 	return ProcessInfo(
 		id=ident,
@@ -32,8 +30,6 @@ def info(
 		stdout_log=f"/tmp/{name}.out",
 		stderr_log=f"/tmp/{name}.err",
 		create_time=1.0,
-		health_check=check,
-		health_failures=failures,
 	)
 
 
@@ -128,20 +124,6 @@ class TestMonitorEdges:
 		monitor._scan(subject)
 
 		assert caplog.records[-1].getMessage() == "Cannot inspect process api (pid=4242)"
-
-	def test_scan_leaves_an_unhealthy_process_without_a_health_check(self, monkeypatch: pytest.MonkeyPatch) -> None:
-		monkeypatch.setattr(monitor, "rotate_process_logs", lambda out, err: None)
-		monkeypatch.setattr(monitor, "managed_process", lambda target: object())
-		monkeypatch.setattr(monitor, "should_run_health_check", lambda target: True)
-		monkeypatch.setattr(monitor, "run_health_check", lambda target: False)
-		target = info(restart=False, check=None, failures=5)
-		subject, _ = fake_state([target])
-
-		outcome = monitor._scan(subject)
-
-		assert outcome.to_restart == []
-		assert outcome.health_updated == [target]
-		assert target.health_failures == 6
 
 	def test_apply_restarts_logs_the_success(
 		self, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture

@@ -6,7 +6,6 @@ import time
 import psutil
 
 from sentinel_core.errors import ProcessIdentityError
-from sentinel_core.isolation.cgroups import remove_group
 from sentinel_core.process.identity import managed_process
 from sentinel_core.process.lifecycle import start_process, stop_process
 from sentinel_core.state import (
@@ -30,20 +29,12 @@ def restart_from_info(state: State, info: ProcessInfo) -> ProcessInfo:
 		cluster_index=info.cluster_index,
 		cluster_min=info.cluster_min,
 		cluster_max=info.cluster_max,
-		autoscale=info.autoscale,
 		restart=info.restart,
-		user=info.user,
 		env=info.env,
 		env_file=info.env_file,
 		secrets_file=info.secrets_file,
 		cwd=info.cwd,
-		health_check=info.health_check,
 		startup_timeout_seconds=info.startup_timeout_seconds,
-		nice=info.nice,
-		ionice_ioclass=info.ionice_ioclass,
-		ionice_value=info.ionice_value,
-		docker=info.docker,
-		cgroup=info.cgroup,
 	)
 
 
@@ -108,9 +99,6 @@ def cleanup_dead_processes(state: State) -> list[ProcessInfo]:
 			continue
 		if proc is None:
 			state.remove_process(info.id)
-
-			if info.cgroup is not None:
-				remove_group(info.name)
 			dead.append(info)
 		elif legacy:
 			state.add_process(info)

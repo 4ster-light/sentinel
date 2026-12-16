@@ -6,11 +6,11 @@ hide:
 <div class="hero" markdown>
 <div class="hero-copy" markdown>
 
-<p class="kicker">Orquestador de procesos</p>
+<p class="kicker">Ejecutor de procesos local</p>
 
-# Supervisa cualquier proceso.
+# Ejecuta los comandos de este proyecto.
 
-<p class="lede">Inicia un comando. Sentinel lo mantiene activo, rota sus registros y muestra su estado. Sin gestor de servicios y sin demonio.</p>
+<p class="lede">Inicia un comando. Sentinel guarda su estado, rota sus registros y muestra lo que se ejecuta. Sin archivos de servicio y sin permisos especiales.</p>
 
 <div class="actions">
 <a href="quickstart.md" class="md-button md-button--primary">Empezar</a>
@@ -23,7 +23,7 @@ hide:
 
 <div class="terminal">
 <div class="terminal-head">sentinel</div>
-<div class="terminal-body"><span class="p">$</span> sentinel run worker.py
+<div class="terminal-body"><span class="p">$</span> sentinel run worker.py --name worker
 <span class="ok">started</span> worker (pid 4821)
 
 <span class="p">$</span> sentinel list
@@ -44,33 +44,33 @@ hide:
 
     ---
 
-    Inicia, detén, reinicia e inspecciona un proceso por nombre o ID. Mantén sus registros, grupo y clúster juntos.
+    Inicia, detén, reinicia e inspecciona un comando por nombre o ID. Guarda registros, grupos y clústeres en un solo estado local.
 
     [:octicons-arrow-right-24: Guía de procesos](guide/processes.md)
 
--   :material-shield-lock-outline:{ .lg .middle } **Aislamiento**
+-   :material-monitor-dashboard:{ .lg .middle } **Vista en vivo**
 
     ---
 
-    Ejecuta un proceso en un contenedor o limita un proceso nativo con cgroups v2 de CPU, memoria y PID.
+    Observa procesos y grupos en una tabla Rich de solo lectura con `sentinel dashboard` o `sentinel dash`.
 
-    [:octicons-arrow-right-24: Aislamiento](guide/isolation.md)
+    [:octicons-arrow-right-24: Panel](guide/dashboard.md)
 
--   :material-chart-timeline-variant:{ .lg .middle } **Observabilidad**
-
-    ---
-
-    Lee métricas de CPU y memoria, expón texto Prometheus, ejecuta comprobaciones de salud y reinicia si falla.
-
-    [:octicons-arrow-right-24: Métricas](guide/metrics.md)
-
--   :material-server-network:{ .lg .middle } **Control remoto**
+-   :material-lan-connect:{ .lg .middle } **Delegación a systemd**
 
     ---
 
-    Gestiona otro host por SSH con los mismos comandos y el mismo modelo de estado.
+    Genera una unidad de usuario de systemd desde un proceso registrado e imprime los pasos de `systemctl`.
 
-    [:octicons-arrow-right-24: Hosts remotos](guide/remote.md)
+    [:octicons-arrow-right-24: Delegación a systemd](guide/systemd.md)
+
+-   :material-border-outside:{ .lg .middle } **Límites claros**
+
+    ---
+
+    Usa Nix o devenv para entornos, contenedores o `systemd-run` para aislamiento y Prometheus para historial.
+
+    [:octicons-arrow-right-24: Alcance](operations/scope.md)
 
 </div>
 
@@ -100,9 +100,9 @@ Consulta [Instalación](install.md) para ver todos los canales.
 ## Tu primer proceso
 
 ```bash
-sentinel run "python worker.py" --name worker --restart
+sentinel run "python worker.py" --name worker
 sentinel list
 sentinel logs worker --follow
 ```
 
-Sentinel guarda el estado en `~/.sentinel/`. Los comandos `list` y `status` ejecutan una comprobación de reinicio cuando el demonio no está activo.
+Sentinel guarda el estado en `~/.sentinel/`. `list` y `status` son de solo lectura. Para reiniciar un proceso al terminar, ejecuta `sentinel daemon start`. Para servicios de arranque y larga duración, usa `sentinel unit systemd`.

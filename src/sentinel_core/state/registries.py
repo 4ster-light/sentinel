@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from sentinel_core.models import GroupInfo, PortInfo, ProcessInfo, RemoteInfo
+from sentinel_core.models import GroupInfo, PortInfo, ProcessInfo
 from sentinel_core.state.store import StateStore
 
 MIN_PORT = 1024
@@ -183,36 +183,3 @@ class GroupRegistry:
 	def processes_in(self, group_name: str) -> list[ProcessInfo]:
 		entries = self._store.data.get("processes", {}).values()
 		return [ProcessInfo.from_dict(entry) for entry in entries if entry.get("group") == group_name]
-
-
-class RemoteRegistry:
-	def __init__(self, store: StateStore) -> None:
-		self._store = store
-
-	@property
-	def remotes(self) -> dict[str, RemoteInfo]:
-		entries = self._store.data.get("remotes", {})
-		return {k: RemoteInfo.from_dict(v) for k, v in entries.items()}
-
-	def add(self, info: RemoteInfo) -> RemoteInfo | None:
-		with self._store.mutation() as data:
-			if info.host in data.get("remotes", {}):
-				return None
-			if not info.created_at:
-				info.created_at = _now_isoformat()
-			data.setdefault("remotes", {})[info.host] = info.to_dict()
-		return info
-
-	def remove(self, host: str) -> bool:
-		with self._store.mutation() as data:
-			if host not in data.get("remotes", {}):
-				return False
-			del data["remotes"][host]
-		return True
-
-	def get(self, host: str) -> RemoteInfo | None:
-		entry = self._store.data.get("remotes", {}).get(host)
-		return RemoteInfo.from_dict(entry) if entry else None
-
-	def all(self) -> list[RemoteInfo]:
-		return list(self.remotes.values())

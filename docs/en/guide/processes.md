@@ -11,16 +11,14 @@ sentinel run "python worker.py" --name worker --restart
 | Option | Effect |
 | --- | --- |
 | `--name` | Stable name for later commands. Sentinel derives a name from the command without it. |
-| `--restart` | Restart the process after it exits. |
+| `--restart` | Ask the local restart monitor to restart the process after it exits. |
 | `--cwd` | Working directory. |
 | `--env-file` | Load environment variables from a file. |
-| `--user` | Run as a system user, by name or UID. |
-| `--health-http` | HTTP health check. |
-| `--health-tcp` | TCP health check. |
 | `--depends-on` | Start after another process is running. |
 | `--group` | Add the process to a group. |
 | `--instances` | Start N instances with derived names. |
 | `--scale` | Start a cluster in a range, for example `2-5`. |
+| `--startup-timeout` | Fail when the process exits during the initial launch wait. |
 
 `sentinel run --help` shows every option.
 
@@ -31,7 +29,9 @@ sentinel list
 sentinel status worker
 ```
 
-`list` shows the ID, name, PID, state, CPU, memory and group. `status worker` shows the command, working directory, uptime, health check result and cluster fields.
+`list` shows the ID, name, PID, state, CPU, memory, uptime, restart flag, group and command. `status worker` shows the command, working directory, uptime, group, dependencies, cluster fields and log paths.
+
+`list` and `status` are read-only. They do not restart a process or change the state file.
 
 ## Stop and restart
 
@@ -42,6 +42,18 @@ sentinel restart worker
 ```
 
 `stop` sends `SIGTERM` to the process group. `--force` sends `SIGKILL`. `restart` stops the process and starts it again with the recorded settings.
+
+## Restart on exit
+
+`--restart` is best-effort local supervision. Start the monitor to enable it:
+
+```bash
+sentinel daemon start
+sentinel daemon status
+sentinel daemon stop
+```
+
+The daemon restarts processes that have the restart flag and cleans up dead records for other processes. It does not start on boot. Use `sentinel unit systemd` when systemd must own restart policy.
 
 ## Groups
 
@@ -67,12 +79,6 @@ sentinel clean
 
 `clean` removes dead processes from the state file.
 
-## Health checks
+## Delegation
 
-```bash
-sentinel run "python app.py" --name api --restart \
-  --health-http http://localhost:8000/health \
-  --health-interval 10 --health-timeout 2 --health-failures 3
-```
-
-A failed check marks the process for restart. The restart needs `--restart`. The daemon runs checks every 5 seconds. Without the daemon, `list` and `status` run one check.
+Use `sentinel unit systemd <name>` to turn a recorded process into a systemd user unit. For limits, isolation and alternate users, use `systemd-run` or a container. See [Isolation boundaries](isolation.md) and [systemd handoff](systemd.md).

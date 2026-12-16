@@ -13,12 +13,12 @@ Otros canales: [Instalación](install.md).
 ## 2. Iniciar un proceso
 
 ```bash
-sentinel run "python worker.py" --name worker --restart
+sentinel run "python worker.py" --name worker
 ```
 
 - `--name` da un nombre estable al proceso. Los comandos siguientes aceptan el nombre o el ID numérico.
-- `--restart` activa la política de reinicio. Sentinel reinicia el proceso cuando termina.
 - Sin `--name`, Sentinel deriva el nombre del comando.
+- Añade `--restart` y ejecuta `sentinel daemon start` cuando el monitor local deba reiniciar el proceso al terminar.
 
 El comando se inicia en segundo plano. Sentinel guarda el PID, el comando, el directorio de trabajo y las rutas de registro.
 
@@ -27,9 +27,10 @@ El comando se inicia en segundo plano. Sentinel guarda el PID, el comando, el di
 ```bash
 sentinel list
 sentinel status worker
+sentinel dashboard
 ```
 
-`sentinel list` muestra todos los procesos gestionados y su estado. `sentinel status worker` muestra el PID, el tiempo activo, la CPU, la memoria, el grupo, el clúster y el resultado de la comprobación de salud.
+`sentinel list` muestra todos los procesos gestionados y su estado. `sentinel status worker` muestra el PID, el tiempo activo, la CPU, la memoria, el grupo, el clúster y las rutas de registro. `sentinel dashboard` y `sentinel dash` muestran una tabla en vivo de solo lectura.
 
 ## 4. Leer los registros
 
@@ -60,7 +61,6 @@ restart = true
 
 [processes.web]
 cmd = "python app.py"
-health_http = "http://localhost:8000/health"
 depends_on = ["db"]
 group = "api"
 ```
@@ -71,9 +71,29 @@ sentinel up
 
 Consulta [Configuración](reference/config.md) para ver todas las claves.
 
+## 7. Delegar en systemd
+
+Cuando un proceso deba sobrevivir al cierre de sesión o al reinicio, imprime una unidad de usuario de systemd:
+
+```bash
+sentinel unit systemd web
+```
+
+Detén antes la instancia gestionada por Sentinel y sigue los pasos de `systemctl --user` impresos. Consulta [Delegación a systemd](guide/systemd.md).
+
+## Límites
+
+- Usa Nix, devenv o direnv para definir entornos.
+- Usa contenedores o `systemd-run` para aislamiento, límites y usuarios alternativos.
+- Usa systemd para arranque, supervisión de larga duración, política de reinicio y disponibilidad.
+- Usa Prometheus para historial y paneles.
+
+Consulta [Alcance](operations/scope.md) para ver el límite completo.
+
 ## Siguientes pasos
 
 - [Procesos](guide/processes.md)
 - [Clústeres](guide/clusters.md)
-- [Aislamiento](guide/isolation.md)
-- [Métricas](guide/metrics.md)
+- [Panel](guide/dashboard.md)
+- [Delegación a systemd](guide/systemd.md)
+- [Límites de aislamiento](guide/isolation.md)
