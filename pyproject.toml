@@ -1,6 +1,6 @@
 [project]
 name = "sentinel-pm"
-version = "0.3.4"
+version = "1.0.0rc1"
 description = "A lightweight, language-agnostic, local process runner for developers and DevOps"
 readme = "README.md"
 license = { file = "LICENSE" }

@@ -145,7 +145,7 @@ just docs-check
 ```
 
 The CLI reference page is generated from the Typer app with `mkdocs-click`.
-The source page is `docs/en/reference/cli-generated.md`. Do not edit its
+The source page is `docs/en/reference/cli.md`. Do not edit its
 output by hand.
 
 Material for MkDocs reaches end of life on 5 May 2027. Zensical is the

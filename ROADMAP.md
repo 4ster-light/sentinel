@@ -18,7 +18,7 @@ Nix, devenv, containers or Prometheus. **Target:** Q4 2026
 - [x] Replace `startup` with `sentinel unit systemd` handoff generation
 - [x] Keep ports, manual clusters, groups, `up`, YAML and TOML, env files and secrets
 - [x] Load old state without a migration and drop removed sections on save
-- [ ] Full test coverage and complete documentation
+- [x] Full test coverage and complete documentation
 - [ ] Real-world verification
 - [ ] Stable API and CLI
 
