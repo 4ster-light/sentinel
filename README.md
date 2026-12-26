@@ -1,12 +1,61 @@
 # Sentinel
 
 [![Release](https://img.shields.io/github/v/release/4ster-light/sentinel?sort=semver&label=release&color=2f6f4e&style=flat-square&logo=github)](https://github.com/4ster-light/sentinel/releases/latest)
-[![PyPI](https://img.shields.io/pypi/v/sentinel-pm?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/sentinel-pm/)
+[![PyPI](https://img.shields.io/pypi/v/sentinel-pm?label=pypi&style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/sentinel-pm/)
 [![Nix flake](https://img.shields.io/badge/Nix-flake-5277C3?logo=nixos&logoColor=white&style=flat-square)](flake.nix)
-[![COPR](https://img.shields.io/badge/Fedora-COPR-3c6eb4?style=flat-square&logo=fedora)](https://copr.fedorainfracloud.org/coprs/4ster-light/sentinel-pm)
-[![License: GPLv3](https://img.shields.io/badge/License-GPLv3-red?style=flat-square&logo=gnu)](LICENSE)
+[![COPR](https://img.shields.io/badge/Fedora-COPR-3c6eb4?logo=fedora&logoColor=white&style=flat-square)](https://copr.fedorainfracloud.org/coprs/4ster-light/sentinel-pm)
+[![Linux](https://img.shields.io/badge/platform-Linux-teal?style=flat-square&logo=linux&logoColor=white)](#installation)
+[![macOS](https://img.shields.io/badge/platform-macOS-teal?style=flat-square&logo=apple&logoColor=white)](#installation)
 
-Sentinel runs and inspects project-local commands on the current host with no service files and no privileged setup. It starts, stops, restarts, groups, logs and shows the commands that you already run in a terminal.
+[![CI](https://img.shields.io/github/actions/workflow/status/4ster-light/sentinel/ci.yml?label=CI&style=flat-square&logo=githubactions&logoColor=white)](https://github.com/4ster-light/sentinel/actions/workflows/ci.yml)
+[![COPR build](https://img.shields.io/copr/build/4ster-light/sentinel-pm/sentinel-pm?label=COPR&style=flat-square&logo=fedora&logoColor=white)](https://copr.fedorainfracloud.org/coprs/4ster-light/sentinel-pm/builds/)
+[![Python 3.14+](https://img.shields.io/badge/python-3.14%2B-3776AB?logo=python&logoColor=white&style=flat-square)](https://www.python.org/downloads/)
+
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white&style=flat-square)](https://github.com/sponsors/4ster-light)
+[![License: GPLv3](https://img.shields.io/badge/license-GPLv3-red?style=flat-square&logo=gnu&logoColor=white)](LICENSE)
+
+A lightweight, language-agnostic, local process runner for developers and DevOps. Start background commands on your host, read rotated stdout and stderr logs, organize processes into groups and clusters, and print a systemd user unit when a process needs to persist.
+
+## Table of Contents
+
+- [Features](#features)
+- [Boundaries](#boundaries)
+- [Installation](#installation)
+  - [Fedora (COPR)](#fedora-copr)
+  - [Nix](#nix)
+  - [PyPI](#pypi)
+  - [From source](#from-source)
+- [Commands](#commands)
+- [Quick start](#quick-start)
+  - [Run options](#run-options)
+- [Restart on exit](#restart-on-exit)
+- [Logs](#logs)
+- [Groups](#groups)
+- [Clusters](#clusters)
+- [Ports](#ports)
+- [Stacks with `sentinel up`](#stacks-with-sentinel-up)
+  - [Configuration keys](#configuration-keys)
+- [Dashboard](#dashboard)
+- [systemd handoff](#systemd-handoff)
+- [Isolation boundaries](#isolation-boundaries)
+- [State](#state)
+- [Development](#development)
+- [Documentation](#documentation)
+- [License](#license)
+- [Sponsor](#sponsor)
+
+## Features
+
+- Start, stop, restart and inspect background processes by name or ID with process-group termination
+- Size-based log rotation for separate stdout and stderr streams
+- Read-only `list`, `status` and live Rich terminal dashboard (`dashboard` / `dash`)
+- Process groups with shared environment variables and env files
+- Explicit process clusters with manual scaling (`--scale MIN-MAX`, `cluster scale`)
+- Multi-service stacks from TOML or YAML (`sentinel up`) with `depends_on` ordering and `secrets_file` references
+- Local port allocation and tracking (`sentinel port`)
+- Best-effort local restart-on-exit monitor (`sentinel daemon`)
+- One-step systemd user unit and group target generation (`sentinel unit systemd`)
+- Persistent atomic state in `~/.sentinel/` without service files or root privileges
 
 ## Boundaries
 
@@ -21,7 +70,14 @@ Sentinel runs and inspects project-local commands on the current host with no se
 
 Sentinel does not write service files, start a web server, export Prometheus metrics, manage remote hosts or run as root. When a process must leave Sentinel, `sentinel unit systemd` prints a systemd user unit and the `systemctl` steps in one command.
 
-## Install
+## Installation
+
+| Your situation | Recommended | What you get |
+| --- | --- | --- |
+| Fedora 44, 45 or rawhide | Fedora (COPR) | Native package, updated by `dnf`, dependencies from the distribution |
+| NixOS or Nix | Nix | Flake package and dev shell, no system Python needed |
+| Linux or macOS with Python 3.14+ | PyPI | Isolated tool install |
+| Tracking `main` | From source | Latest unreleased changes |
 
 ### Fedora (COPR)
 
@@ -30,11 +86,15 @@ sudo dnf copr enable 4ster-light/sentinel-pm
 sudo dnf install sentinel-pm
 ```
 
+Packaging for the official Fedora repositories is planned for a future release.
+
 ### Nix
 
 ```bash
 nix profile add github:4ster-light/sentinel
 ```
+
+On NixOS, add the flake to your system configuration. Packaging in `nixpkgs`, along with NixOS, Home Manager and overlay modules, is planned for a future release.
 
 ### PyPI
 
@@ -42,10 +102,24 @@ nix profile add github:4ster-light/sentinel
 uv tool install sentinel-pm
 ```
 
+Or with `pip`:
+
+```bash
+pip install sentinel-pm
+```
+
 ### From source
+
+With `uv`:
 
 ```bash
 uv tool install git+https://github.com/4ster-light/sentinel
+```
+
+Or with `pip`:
+
+```bash
+pip install git+https://github.com/4ster-light/sentinel
 ```
 
 ## Commands
@@ -252,6 +326,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for workflow rules and [ARCHITECTURE.md](
 
 ## Documentation
 
+- [Tutorial: Run a local stack](docs/en/tutorials/local-stack.md)
+- [Tutorial: Move a service to systemd](docs/en/tutorials/systemd-handoff.md)
 - [Scope](docs/en/operations/scope.md)
 - [Upgrade to 1.0](docs/en/operations/upgrade.md)
 - [Processes](docs/en/guide/processes.md)
@@ -263,4 +339,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for workflow rules and [ARCHITECTURE.md](
 
 ## License
 
+[![License: GPLv3](https://img.shields.io/badge/license-GPLv3-red?style=flat-square&logo=gnu&logoColor=white)](LICENSE)
+
 GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+## Sponsor
+
+Consider sponsoring if you like this project:
+
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white&style=flat-square)](https://github.com/sponsors/4ster-light)
