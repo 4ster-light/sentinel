@@ -1,6 +1,7 @@
 """Render systemd user units from recorded Sentinel processes"""
 
 import re
+import shlex
 from collections.abc import Sequence
 
 from sentinel_core.state import ProcessInfo
@@ -84,7 +85,7 @@ def render_systemd_service(info: ProcessInfo) -> str:
 	lines = [
 		f"# {unit}",
 		"# Stop the Sentinel-managed instance first:",
-		f"#   sentinel stop {info.name}",
+		f"#   sentinel stop {shlex.quote(info.name)}",
 		"# Then load and enable the unit:",
 		"#   systemctl --user daemon-reload",
 		f"#   systemctl --user enable --now {unit}",
@@ -125,7 +126,7 @@ def render_systemd_group(group_name: str, members: Sequence[ProcessInfo]) -> str
 	template_lines = [
 		f"# {template_name}",
 		"# Stop the Sentinel-managed instances first:",
-		f"#   sentinel group stop {group_name}",
+		f"#   sentinel group stop {shlex.quote(group_name)}",
 		"# Then load and enable the target:",
 		"#   systemctl --user daemon-reload",
 		f"#   systemctl --user enable --now {target_name}",
@@ -137,5 +138,8 @@ def render_systemd_group(group_name: str, members: Sequence[ProcessInfo]) -> str
 		"[Unit]",
 		f"Description={_escape(f'Sentinel process group: {group_name}')}",
 		"Wants=" + " ".join(f"sentinel-{group_component}@{instance}.service" for instance in instances),
+		"",
+		"[Install]",
+		"WantedBy=default.target",
 	]
 	return "\n".join(template_lines) + "\n\n" + "\n".join(target_lines) + "\n"

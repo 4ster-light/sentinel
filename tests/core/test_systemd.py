@@ -104,6 +104,12 @@ class TestGroupUnit:
 		assert "#   sentinel group stop web" in output
 		assert "Description=Sentinel process group web: %i" in output
 		assert "Wants=sentinel-web@web-1.service sentinel-web@web-2.service" in output
+		target_section = output.split("# sentinel-web.target", 1)[1]
+		assert "[Install]\nWantedBy=default.target" in target_section
+
+	def test_quotes_names_with_spaces_in_handoff_commands(self) -> None:
+		unit = render_systemd_service(_process(name="web app"))
+		assert "#   sentinel stop 'web app'" in unit
 
 	def test_rejects_an_empty_group(self) -> None:
 		with pytest.raises(ValueError, match="has no processes"):
