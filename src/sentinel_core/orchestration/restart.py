@@ -5,12 +5,9 @@ import threading
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import datetime
 
 import psutil
 
-from sentinel_core.orchestration.autoscale import apply_autoscaling
-from sentinel_core.orchestration.health import run_health_check, should_run_health_check
 from sentinel_core.process import ProcessIdentityError, managed_process, restart_process
 from sentinel_core.process.logs import rotate_process_logs
 from sentinel_core.state import ProcessInfo, State, serialized
@@ -18,19 +15,15 @@ from sentinel_core.state import ProcessInfo, State, serialized
 logger = logging.getLogger(__name__)
 
 
-def _now_isoformat() -> str:
-	return datetime.now().isoformat()
-
-
 @dataclass
 class _ScanOutcome:
 	to_restart: list[ProcessInfo] = field(default_factory=list)
 	to_cleanup: list[ProcessInfo] = field(default_factory=list)
-	health_updated: list[ProcessInfo] = field(default_factory=list)
+	updated: list[ProcessInfo] = field(default_factory=list)
 
 
 def _scan(state: State) -> _ScanOutcome:
-	"""Single pass over all processes: rotate logs, track health, decide restarts and cleanups."""
+	"""Single pass over all processes: rotate logs, decide restarts and cleanups."""
 	outcome = _ScanOutcome()
 
 	for info in list(state.processes.values()):
@@ -42,7 +35,7 @@ def _scan(state: State) -> _ScanOutcome:
 			legacy = info.create_time is None
 			running = managed_process(info) is not None
 			if legacy and info.create_time is not None:
-				outcome.health_updated.append(info)
+				outcome.updated.append(info)
 		except ProcessIdentityError as e:
 			logger.warning("%s", e)
 			continue
@@ -54,25 +47,11 @@ def _scan(state: State) -> _ScanOutcome:
 				outcome.to_restart.append(info)
 			else:
 				outcome.to_cleanup.append(info)
-			continue
-
-		if not should_run_health_check(info):
-			continue
-
-		is_healthy = run_health_check(info)
-		info.health_last_checked_at = _now_isoformat()
-		if is_healthy:
-			info.health_failures = 0
-		else:
-			info.health_failures += 1
-			if info.health_check and info.restart and info.health_failures >= info.health_check.failure_threshold:
-				outcome.to_restart.append(info)
-		outcome.health_updated.append(info)
 
 	return outcome
 
 
-def _apply_health_updates(state: State, updated: list[ProcessInfo]) -> None:
+def _apply_updates(state: State, updated: list[ProcessInfo]) -> None:
 	for info in updated:
 		state.add_process(info)
 
@@ -130,18 +109,9 @@ class RestartMonitor:
 		self._stop_event = threading.Event()
 		self._lock = threading.Lock()
 		self._restart_callback: Callable[[ProcessInfo, ProcessInfo], None] | None = None
-		self._autoscale_adjustments: dict[str, float] = {}
-		self._scale_callback: Callable[[str, int, int], None] | None = None
 
 	def set_restart_callback(self, callback: Callable[[ProcessInfo, ProcessInfo], None]) -> None:
 		self._restart_callback = callback
-
-	def set_scale_callback(self, callback: Callable[[str, int, int], None]) -> None:
-		self._scale_callback = callback
-
-	def _on_scale(self, cluster: str, previous: int, desired: int) -> None:
-		if self._scale_callback:
-			self._scale_callback(cluster, previous, desired)
 
 	def start(self) -> None:
 		with self._lock:
@@ -173,7 +143,6 @@ class RestartMonitor:
 			try:
 				state = State()
 				check_and_restart_processes(state, on_restart=self._on_restart)
-				apply_autoscaling(state, self._autoscale_adjustments, on_scale=self._on_scale)
 			except Exception as e:
 				logger.error(f"Unexpected error in restart monitor loop: {e}", exc_info=True)
 			self._stop_event.wait(self._check_interval)
@@ -184,16 +153,7 @@ class RestartMonitor:
 
 @contextmanager
 def restart_monitor(check_interval: float = 5.0) -> Generator[RestartMonitor]:
-	"""Context manager for restart monitor lifecycle.
-
-	Ensures the monitor thread is properly started and stopped,
-	even if an exception occurs during the monitored block.
-
-	Usage:
-		with restart_monitor(check_interval=5.0) as monitor:
-			monitor.set_restart_callback(on_restart)
-			app.run(monitor=monitor)
-	"""
+	"""Context manager for restart monitor lifecycle."""
 	monitor = RestartMonitor(check_interval)
 	monitor.start()
 	try:
@@ -208,21 +168,9 @@ def check_and_restart_processes(
 	on_restart: Callable[[ProcessInfo, ProcessInfo], None] | None = None,
 	on_cleanup: Callable[[ProcessInfo], None] | None = None,
 ) -> tuple[list[ProcessInfo], list[ProcessInfo]]:
-	"""One-time check for dead processes and restart/cleanup as needed.
-
-	This performs a single pass (no looping) to check all processes.
-	Useful for "lazy" restart checking when CLI commands run.
-
-	Args:
-		state: The State instance to use
-		on_restart: Optional callback(old_info, new_info) when a process is restarted
-		on_cleanup: Optional callback(info) when a non-restart process is cleaned up
-
-	Returns:
-		Tuple of (restarted_processes, cleaned_up_processes)
-	"""
+	"""One pass that rotates logs, restarts crash-flagged processes and cleans up dead ones."""
 	outcome = _scan(state)
-	_apply_health_updates(state, outcome.health_updated)
+	_apply_updates(state, outcome.updated)
 	cleaned_up = _apply_cleanups(state, outcome.to_cleanup, on_cleanup)
 	restarted = _apply_restarts(state, outcome.to_restart, on_restart)
 	return restarted, cleaned_up

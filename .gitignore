@@ -29,3 +29,6 @@ result
 # RPM packaging
 packaging/fedora/SOURCES/
 packaging/fedora/*.src.rpm
+
+# Documentation
+site/

@@ -17,7 +17,7 @@ from sentinel_core.process import (
 	start_process,
 	stop_process,
 )
-from sentinel_core.state import HealthCheckConfig, ProcessInfo, State
+from sentinel_core.state import ProcessInfo, State
 
 runner = CliRunner()
 
@@ -334,24 +334,6 @@ def test_missing_group_does_not_scan_the_process_table(monkeypatch) -> None:
 	monkeypatch.setattr("sentinel_core.process.signals.psutil.process_iter", process_iter)
 	_terminate_pid_if_alive(2147483647, force=True)
 	process_iter.assert_not_called()
-
-
-def test_regression_health_restart_stops_old_process(state, spawn_process) -> None:
-	from sentinel_core.orchestration.restart import check_and_restart_processes
-
-	state.create_group("workers")
-	info = spawn_process(
-		name="unhealthy",
-		restart=True,
-		health_check=HealthCheckConfig(kind="tcp", target="127.0.0.1:1", failure_threshold=1),
-	)
-	state.add_process_to_group("workers", info.id)
-	restarted, _ = check_and_restart_processes(state)
-	assert len(restarted) == 1
-	assert not psutil.pid_exists(info.pid)
-	assert restarted[0].id == info.id
-	assert restarted[0].group == "workers"
-	assert len(state.list_processes()) == 1
 
 
 def test_regression_stopped_process_is_not_restarted(state, spawn_process) -> None:

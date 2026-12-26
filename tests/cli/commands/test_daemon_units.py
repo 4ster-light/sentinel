@@ -201,9 +201,6 @@ class TestRunMonitor:
 		restart = monitor.callbacks["restart"]
 		restart(SimpleNamespace(name="api", pid=1), SimpleNamespace(name="api", pid=2))
 		assert "Restarted api (old_pid: 1, new_pid: 2)" in caplog.text
-		scale = monitor.callbacks["scale"]
-		scale("web", 1, 3)
-		assert "Autoscaled cluster 'web' from 1 to 3 instance(s)" in caplog.text
 
 	def test_keeps_a_pid_file_from_another_process(self, temp_state_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 		handlers = _fake_signals(monkeypatch)

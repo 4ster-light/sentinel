@@ -9,8 +9,6 @@ import pytest
 from typer.testing import CliRunner
 
 from sentinel_cli import app
-from sentinel_core.isolation.docker import build_run_line
-from sentinel_core.models import DockerConfig
 from sentinel_core.state import State
 
 runner = CliRunner()
@@ -121,21 +119,6 @@ class TestUp:
 		assert result.exit_code == 0, result.output
 		assert "Started db" in result.stdout
 		assert State().find_process_by_name("db") is not None
-
-	def test_starts_a_docker_spec(self, state: State, fake_engine, tmp_path):
-		config = write_stack(
-			tmp_path,
-			"stack.toml",
-			'[processes.web]\ncmd = "sleep 300"\ndocker = { image = "alpine", ports = ["8080:80"] }\n',
-		)
-
-		result = runner.invoke(app, ["up", "--config", str(config)])
-
-		assert result.exit_code == 0, result.output
-		info = State().find_process_by_name("web")
-		assert info is not None
-		assert info.cmd == build_run_line("docker", "web", "alpine", "sleep 300", ports=["8080:80"])
-		assert info.docker == DockerConfig(image="alpine", ports=["8080:80"], engine="docker")
 
 	def test_starts_a_process_that_reads_a_secret(self, state: State, tmp_path, wait_for):
 		(tmp_path / "secrets.env").write_text("TOKEN=topsecret-value\n")

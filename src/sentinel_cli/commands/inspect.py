@@ -9,7 +9,6 @@ from rich.table import Table
 
 from sentinel_cli.common import console as error_console
 from sentinel_cli.common import load_state
-from sentinel_cli.lazy import _perform_lazy_restart_check
 from sentinel_core.humanize import format_memory_mb, format_uptime_seconds, uptime_from_started_at
 from sentinel_core.process import (
 	get_process_status,
@@ -26,7 +25,6 @@ def register_inspect(app: typer.Typer) -> None:
 	def list_cmd() -> None:
 		"""List all managed processes"""
 		state = load_state()
-		_perform_lazy_restart_check(state)
 		processes = state.list_processes()
 
 		if not processes:
@@ -42,7 +40,6 @@ def register_inspect(app: typer.Typer) -> None:
 		table.add_column("MEM", justify="right")
 		table.add_column("UPTIME", justify="right")
 		table.add_column("RESTART")
-		table.add_column("USER", max_width=16, overflow="ellipsis")
 		table.add_column("GROUP", style="magenta", max_width=16, overflow="ellipsis")
 		table.add_column("COMMAND", max_width=40, overflow="ellipsis")
 
@@ -50,7 +47,6 @@ def register_inspect(app: typer.Typer) -> None:
 			status = get_process_status(info)
 			status_str = "[green]running[/]" if status.running else f"[red]{status.status}[/]"
 			restart_str = "[green]✓[/]" if info.restart else "[dim]-[/]"
-			user_str = escape(info.user) if info.user else "[dim]-[/]"
 			group_str = escape(info.group) if info.group else "[dim]-[/]"
 
 			table.add_row(
@@ -62,7 +58,6 @@ def register_inspect(app: typer.Typer) -> None:
 				format_memory_mb(status.memory_mb),
 				format_uptime_seconds(uptime_from_started_at(info.started_at)),
 				restart_str,
-				user_str,
 				group_str,
 				escape(info.cmd),
 			)
@@ -75,7 +70,6 @@ def register_inspect(app: typer.Typer) -> None:
 	) -> None:
 		"""Show detailed status of a process"""
 		state = load_state()
-		_perform_lazy_restart_check(state)
 
 		info = state.find_process(id_or_name)
 
@@ -92,11 +86,8 @@ def register_inspect(app: typer.Typer) -> None:
 		console.print(f"  Memory:    {format_memory_mb(proc_status.memory_mb)}")
 		console.print(f"  Uptime:    {format_uptime_seconds(uptime_from_started_at(info.started_at))}")
 		console.print(f"  Restart:   {'yes' if info.restart else 'no'}")
-		console.print(f"  User:      {escape(info.user) if info.user else 'default'}")
 		console.print(f"  Group:     {escape(info.group) if info.group else 'none'}")
 		console.print(f"  Depends:   {escape(', '.join(info.depends_on)) if info.depends_on else 'none'}")
-		docker_label = f"{escape(info.docker.image)} ({info.docker.engine})" if info.docker is not None else "none"
-		console.print(f"  Docker:    {docker_label}")
 		console.print(f"  CWD:       {escape(info.cwd)}")
 		console.print(f"  Command:   {escape(info.cmd)}")
 		console.print(f"  Stdout:    {escape(info.stdout_log)}")

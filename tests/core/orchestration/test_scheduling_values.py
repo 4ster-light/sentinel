@@ -1,14 +1,9 @@
-"""Value tests for dependency ordering, scale ranges and the autoscale decision"""
-
-import os
-import time
-from pathlib import Path
+"""Value tests for dependency ordering and scale ranges"""
 
 import pytest
 
 from sentinel_core.dependencies import DependencyError, _find_cycle, start_order, stop_order
-from sentinel_core.models import AutoscaleConfig, ProcessInfo
-from sentinel_core.orchestration.autoscale import DEFAULT_METRIC_STALE_SECONDS, autoscale_decision, read_metric_value
+from sentinel_core.models import ProcessInfo
 from sentinel_core.orchestration.cluster import ScaleSpec, instance_name
 
 
@@ -127,109 +122,3 @@ class TestScaleSpec:
 
 	def test_instance_name(self) -> None:
 		assert instance_name("web", 2) == "web-2"
-
-
-def policy_config(
-	*,
-	cpu_high: float | None = None,
-	cpu_low: float | None = None,
-	mem_high_mb: float | None = None,
-	mem_low_mb: float | None = None,
-	metric_path: str | None = None,
-	metric_high: float | None = None,
-	metric_low: float | None = None,
-	step: int = 1,
-) -> AutoscaleConfig:
-	return AutoscaleConfig(
-		cpu_high=cpu_high,
-		cpu_low=cpu_low,
-		mem_high_mb=mem_high_mb,
-		mem_low_mb=mem_low_mb,
-		metric_path=metric_path,
-		metric_high=metric_high,
-		metric_low=metric_low,
-		step=step,
-	)
-
-
-class TestAutoscaleDecision:
-	def test_hot_cpu_grows_by_one_step(self) -> None:
-		policy = policy_config(cpu_high=80.0, cpu_low=40.0)
-
-		assert autoscale_decision(policy, 90.0, 10.0, ScaleSpec(2, 4), 2) == 3
-
-	def test_hot_memory_grows(self) -> None:
-		policy = policy_config(mem_high_mb=800.0, mem_low_mb=300.0)
-
-		assert autoscale_decision(policy, 10.0, 900.0, ScaleSpec(2, 4), 2) == 3
-
-	def test_hot_metric_grows(self) -> None:
-		policy = policy_config(metric_path="/run/depth", metric_high=10.0, metric_low=4.0)
-
-		assert autoscale_decision(policy, 10.0, 10.0, ScaleSpec(2, 4), 2, avg_metric=11.0) == 3
-
-	def test_growth_is_clamped_to_the_maximum(self) -> None:
-		policy = policy_config(cpu_high=80.0, cpu_low=40.0, step=5)
-
-		assert autoscale_decision(policy, 90.0, 10.0, ScaleSpec(2, 4), 3) == 4
-
-	def test_at_the_maximum_stays(self) -> None:
-		policy = policy_config(cpu_high=80.0, cpu_low=40.0)
-
-		assert autoscale_decision(policy, 90.0, 10.0, ScaleSpec(2, 4), 4) is None
-
-	def test_cool_metrics_shrink(self) -> None:
-		policy = policy_config(cpu_high=80.0, cpu_low=40.0, mem_high_mb=800.0, mem_low_mb=300.0)
-
-		assert autoscale_decision(policy, 10.0, 100.0, ScaleSpec(2, 4), 4) == 3
-
-	def test_shrink_is_clamped_to_the_minimum(self) -> None:
-		policy = policy_config(cpu_high=80.0, cpu_low=40.0, step=5)
-
-		assert autoscale_decision(policy, 10.0, 10.0, ScaleSpec(2, 4), 3) == 2
-
-	def test_at_the_minimum_stays(self) -> None:
-		policy = policy_config(cpu_high=80.0, cpu_low=40.0)
-
-		assert autoscale_decision(policy, 10.0, 10.0, ScaleSpec(2, 4), 2) is None
-
-	def test_a_warm_metric_blocks_shrink(self) -> None:
-		policy = policy_config(cpu_high=80.0, cpu_low=40.0)
-
-		assert autoscale_decision(policy, 50.0, 10.0, ScaleSpec(2, 4), 4) is None
-
-	def test_a_missing_metric_value_blocks_shrink(self) -> None:
-		policy = policy_config(metric_path="/run/depth", metric_high=10.0, metric_low=4.0)
-
-		assert autoscale_decision(policy, 10.0, 10.0, ScaleSpec(2, 4), 4, avg_metric=None) is None
-
-	def test_no_thresholds_shrink_to_the_minimum(self) -> None:
-		assert autoscale_decision(policy_config(), 0.0, 0.0, ScaleSpec(2, 4), 4) == 3
-
-
-class TestReadMetricValue:
-	def test_returns_none_without_a_path(self) -> None:
-		assert read_metric_value(policy_config()) is None
-
-	def test_reads_a_fresh_value(self, tmp_path: Path) -> None:
-		metric = tmp_path / "depth"
-		metric.write_text("12.5\n")
-
-		assert read_metric_value(policy_config(metric_path=str(metric))) == 12.5
-
-	def test_returns_none_for_a_stale_file(self, tmp_path: Path) -> None:
-		metric = tmp_path / "depth"
-		metric.write_text("12.5\n")
-		old = time.time() - DEFAULT_METRIC_STALE_SECONDS - 10
-		os.utime(metric, (old, old))
-
-		assert read_metric_value(policy_config(metric_path=str(metric))) is None
-
-	def test_returns_none_for_a_missing_file(self, tmp_path: Path) -> None:
-		assert read_metric_value(policy_config(metric_path=str(tmp_path / "absent"))) is None
-
-	def test_returns_none_for_an_unparsable_file(self, tmp_path: Path) -> None:
-		metric = tmp_path / "depth"
-		metric.write_text("not a number\n")
-
-		assert read_metric_value(policy_config(metric_path=str(metric))) is None

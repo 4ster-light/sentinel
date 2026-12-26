@@ -8,17 +8,12 @@ from typing import Concatenate
 from urllib.parse import quote
 
 from sentinel_core.models import (
-	AutoscaleConfig,
-	CgroupConfig,
-	DockerConfig,
 	GroupInfo,
-	HealthCheckConfig,
 	PortInfo,
 	ProcessInfo,
 	ProcessStatus,
-	RemoteInfo,
 )
-from sentinel_core.state.registries import GroupRegistry, PortRegistry, ProcessRegistry, RemoteRegistry
+from sentinel_core.state.registries import GroupRegistry, PortRegistry, ProcessRegistry
 from sentinel_core.state.store import StateStore
 
 STATE_DIR: Path = Path(os.environ.get("SENTINEL_STATE_DIR", str(Path.home() / ".sentinel")))
@@ -29,22 +24,17 @@ __all__ = [
 	"LOGS_DIR",
 	"STATE_DIR",
 	"STATE_FILE",
-	"AutoscaleConfig",
-	"CgroupConfig",
-	"DockerConfig",
 	"GroupInfo",
-	"HealthCheckConfig",
 	"PortInfo",
 	"ProcessInfo",
 	"ProcessStatus",
-	"RemoteInfo",
 	"State",
 	"get_log_paths",
 ]
 
 
 class State:
-	"""Facade over the process, port, group, and remote registries."""
+	"""Facade over the process, port and group registries."""
 
 	def __init__(self, state_dir: Path | None = None) -> None:
 		self.store = StateStore(state_dir if state_dir is not None else STATE_DIR)
@@ -52,7 +42,6 @@ class State:
 		self._processes = ProcessRegistry(self.store)
 		self._ports = PortRegistry(self.store)
 		self._groups = GroupRegistry(self.store)
-		self._remotes = RemoteRegistry(self.store)
 
 	@property
 	def processes(self) -> dict[int, ProcessInfo]:
@@ -65,10 +54,6 @@ class State:
 	@property
 	def groups(self) -> dict[str, GroupInfo]:
 		return self._groups.groups
-
-	@property
-	def remotes(self) -> dict[str, RemoteInfo]:
-		return self._remotes.remotes
 
 	@property
 	def next_id(self) -> int:
@@ -153,20 +138,6 @@ class State:
 
 	def get_processes_in_group(self, group_name: str) -> list[ProcessInfo]:
 		return self._groups.processes_in(group_name)
-
-	# Remote registry
-
-	def add_remote(self, info: RemoteInfo) -> RemoteInfo | None:
-		return self._remotes.add(info)
-
-	def remove_remote(self, host: str) -> bool:
-		return self._remotes.remove(host)
-
-	def get_remote(self, host: str) -> RemoteInfo | None:
-		return self._remotes.get(host)
-
-	def list_remotes(self) -> list[RemoteInfo]:
-		return self._remotes.all()
 
 
 def get_log_paths(name: str, logs_dir: Path | None = None) -> tuple[Path, Path]:

@@ -1,0 +1,128 @@
+site_name: Sentinel
+site_description: Run, inspect and log local project processes from the command line.
+site_url: https://4ster-light.github.io/sentinel/
+repo_url: https://github.com/4ster-light/sentinel
+repo_name: 4ster-light/sentinel
+edit_uri: edit/main/docs/
+copyright: Copyright &copy; 2026 4ster-light. GPL-3.0-or-later.
+
+theme:
+  name: material
+  language: en
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: black
+      accent: deep orange
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: deep orange
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  font:
+    text: IBM Plex Sans
+    code: Fira Code
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - toc.follow
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: folder
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          name: English
+          default: true
+          build: true
+        - locale: es
+          name: Español
+          build: true
+          nav_translations:
+            Home: Inicio
+            Quick start: Inicio rápido
+            Install: Instalación
+            Tutorials: Tutoriales
+            Run a local stack: Ejecutar una pila local
+            Move a service to systemd: Mover un servicio a systemd
+            Guide: Guía
+            Processes: Procesos
+            Clusters: Clústeres
+            Dashboard: Panel
+            Isolation boundaries: Límites de aislamiento
+            Logs: Registros
+            systemd handoff: Delegación a systemd
+            Reference: Referencia
+            CLI: CLI
+            Configuration: Configuración
+            Operations: Operaciones
+            Scope: Alcance
+            Upgrade to 1.0: Migración a 1.0
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - mkdocs-click
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+extra_css:
+  - assets/stylesheets/extra.css
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/4ster-light/sentinel
+
+nav:
+  - Home: index.md
+  - Quick start: quickstart.md
+  - Install: install.md
+  - Tutorials:
+      - Run a local stack: tutorials/local-stack.md
+      - Move a service to systemd: tutorials/systemd-handoff.md
+  - Guide:
+      - Processes: guide/processes.md
+      - Clusters: guide/clusters.md
+      - Dashboard: guide/dashboard.md
+      - systemd handoff: guide/systemd.md
+      - Isolation boundaries: guide/isolation.md
+      - Logs: guide/logs.md
+  - Reference:
+      - CLI: reference/cli.md
+      - Configuration: reference/config.md
+  - Operations:
+      - Scope: operations/scope.md
+      - Upgrade to 1.0: operations/upgrade.md

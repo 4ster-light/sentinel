@@ -14,7 +14,7 @@
 Name:           sentinel-pm
 Version:        0.3.4
 Release:        1%{?dist}
-Summary:        A lightweight, language-agnostic, process orchestrator with advanced features for developers and DevOps
+Summary:        A lightweight, language-agnostic, local process runner for developers and DevOps
 
 License:        GPL-3.0-or-later
 URL:            %{forgeurl}
@@ -24,10 +24,9 @@ BuildArch:      noarch
 BuildRequires:  python3-devel
 
 %description
-Sentinel starts and supervises background processes without a service
-manager: per-process logs with size-based rotation, CPU and memory metrics,
-process groups and clusters, port allocation, health checks, automatic
-restart, and SSH-based remote management. State is kept in ~/.sentinel.
+Sentinel runs and inspects project-local commands on the current host with
+no service files and no privileged setup. It keeps logs, groups, clusters,
+ports and a small local state in ~/.sentinel.
 
 %prep
 %autosetup -n %{archive_name}
@@ -35,14 +34,13 @@ restart, and SSH-based remote management. State is kept in ~/.sentinel.
 %generate_buildrequires
 %pyproject_buildrequires -r
 echo 'python3dist(pytest)'
-echo 'python3dist(httpx)'
 
 %build
 %pyproject_wheel
 
 %install
 %pyproject_install
-%pyproject_save_files sentinel_core sentinel_cli sentinel_web
+%pyproject_save_files sentinel_core sentinel_cli
 
 %check
 %pyproject_check_import

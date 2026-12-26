@@ -55,3 +55,31 @@ class TestPortCommands:
 			# Then free it
 			free_result = runner.invoke(app, ["port", "free", "15001"])
 			assert free_result.exit_code == 0
+
+	def test_port_allocate_failure_when_already_allocated(self):
+		first = runner.invoke(app, ["port", "allocate", "15002", "--name", "web"])
+		assert first.exit_code == 0
+		second = runner.invoke(app, ["port", "allocate", "15002", "--name", "other"])
+		assert second.exit_code == 1
+		assert "Failed to allocate port" in second.stderr
+
+	def test_port_free_not_found(self):
+		result = runner.invoke(app, ["port", "free", "15999"])
+		assert result.exit_code == 1
+		assert "not found" in result.stderr
+
+	def test_port_list_with_allocations_and_filter(self):
+		assert runner.invoke(app, ["port", "allocate", "15003", "--name", "api"]).exit_code == 0
+		assert runner.invoke(app, ["port", "allocate", "15004", "--name", "web"]).exit_code == 0
+
+		all_result = runner.invoke(app, ["port", "list"])
+		assert all_result.exit_code == 0
+		assert "15003" in all_result.stdout
+		assert "15004" in all_result.stdout
+		assert "api" in all_result.stdout
+		assert "web" in all_result.stdout
+
+		filtered = runner.invoke(app, ["port", "list", "--name", "api"])
+		assert filtered.exit_code == 0
+		assert "15003" in filtered.stdout
+		assert "15004" not in filtered.stdout

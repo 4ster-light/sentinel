@@ -122,6 +122,40 @@ just lint
 just c
 ```
 
+### Documentation
+
+The documentation site is built with MkDocs Material. The source lives in
+`docs/`, with the English pages in `docs/en/` and the Spanish pages in
+`docs/es/`. `mkdocs-static-i18n` builds both languages and falls back to
+English when a page is missing.
+
+Preview the site:
+
+```bash
+just docs
+```
+
+Open <http://127.0.0.1:8000/sentinel/>. The `site_url` path puts the preview
+under `/sentinel/`. The Spanish site is at `/sentinel/es/`.
+
+Build the site and fail on warnings:
+
+```bash
+just docs-check
+```
+
+The CLI reference page is generated from the Typer app with `mkdocs-click`.
+The source page is `docs/en/reference/cli-generated.md`. Do not edit its
+output by hand.
+
+Material for MkDocs reaches end of life on 5 May 2027. Zensical is the
+successor. Zensical 0.1.4 does not support `mkdocs-static-i18n`, so the
+bilingual build keeps Material until Zensical supports translated pages.
+Re-check this gate before the 1.0 release.
+
+Versioning uses mike 2.2.0 with Material. A Zensical migration needs the
+`squidfunk/mike` fork from git. Do not add the fork before the migration.
+
 ## Issue Pre-stage
 
 Feature and release work starts with GitHub issues:

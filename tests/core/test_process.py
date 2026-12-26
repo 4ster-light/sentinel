@@ -12,7 +12,7 @@ from sentinel_core.process import (
 	start_process,
 	stop_process,
 )
-from sentinel_core.state import HealthCheckConfig, ProcessInfo
+from sentinel_core.state import ProcessInfo
 
 
 class TestStartProcess:
@@ -65,41 +65,9 @@ class TestStartProcess:
 		proc.terminate()
 		proc.wait()
 
-	def test_start_process_with_health_check(self, state, temp_state_dir: Path):
-		health_check = HealthCheckConfig(
-			kind="http",
-			target="http://127.0.0.1:8080/health",
-			interval_seconds=10.0,
-			timeout_seconds=1.0,
-			failure_threshold=2,
-		)
-		info = start_process(state, "sleep 5", name="health_test", health_check=health_check)
-
-		assert info.health_check is not None
-		assert info.health_check.kind == "http"
-		assert info.health_check.target == "http://127.0.0.1:8080/health"
-
-		proc = psutil.Process(info.pid)
-		proc.terminate()
-		proc.wait()
-
 	def test_start_process_rejects_empty_command(self, state, temp_state_dir: Path):
 		with pytest.raises(ValueError, match="Command cannot be empty"):
 			start_process(state, "   ", name="empty_command")
-
-	@pytest.mark.skipif(os.name == "nt", reason="POSIX-only user switching")
-	def test_start_process_rejects_unknown_user(self, state, temp_state_dir: Path):
-		with pytest.raises(ValueError, match="not found"):
-			start_process(state, "sleep 5", name="missing_user", user="__sentinel_missing_user__")
-
-	@pytest.mark.skipif(not hasattr(os, "geteuid"), reason="POSIX-only user switching")
-	def test_start_process_with_user(self, state, temp_state_dir: Path):
-		info = start_process(state, "sleep 5", name="user_test", user=str(os.geteuid()))
-		assert info.user is not None
-		assert psutil.pid_exists(info.pid)
-		proc = psutil.Process(info.pid)
-		proc.terminate()
-		proc.wait()
 
 	def test_start_process_startup_timeout_exits_immediately(self, state, temp_state_dir: Path):
 		with pytest.raises(ValueError, match="exited during startup"):
@@ -110,34 +78,6 @@ class TestStartProcess:
 	def test_start_process_startup_timeout_long_running_ok(self, state, temp_state_dir: Path):
 		info = start_process(state, "sleep 30", name="slow_ok", startup_timeout_seconds=0.3)
 		assert state.find_process_by_name("slow_ok") is not None
-		proc = psutil.Process(info.pid)
-		proc.terminate()
-		proc.wait()
-
-	def test_start_process_with_nice(self, state, temp_state_dir: Path):
-		info = start_process(state, "sleep 5", name="nice_test", nice=10)
-		assert psutil.Process(info.pid).nice() == 10
-		proc = psutil.Process(info.pid)
-		proc.terminate()
-		proc.wait()
-
-	def test_start_process_with_ionice_idle(self, state, temp_state_dir: Path):
-		warnings: list[str] = []
-		info = start_process(
-			state,
-			"sleep 5",
-			name="ionice_test",
-			ionice_ioclass="idle",
-			priority_warnings=warnings,
-		)
-		child = psutil.Process(info.pid)
-		read_ionice = getattr(child, "ionice", None)
-		if warnings:
-			assert any("ionice" in w.lower() for w in warnings)
-		else:
-			assert read_ionice is not None
-			ioc = read_ionice()
-			assert ioc.ioclass == psutil.IOPRIO_CLASS_IDLE
 		proc = psutil.Process(info.pid)
 		proc.terminate()
 		proc.wait()
@@ -294,34 +234,10 @@ class TestRestartProcess:
 		proc.terminate()
 		proc.wait()
 
-	def test_restart_preserves_startup_and_priority_settings(self, state, temp_state_dir: Path):
-		original = start_process(
-			state,
-			"sleep 60",
-			name="prio_restart",
-			startup_timeout_seconds=0.2,
-			nice=10,
-			ionice_ioclass="idle",
-		)
+	def test_restart_preserves_startup_settings(self, state, temp_state_dir: Path):
+		original = start_process(state, "sleep 60", name="timeout_restart", startup_timeout_seconds=0.2)
 		restarted = restart_process(state, original.id)
 		assert restarted.startup_timeout_seconds == 0.2
-		assert restarted.nice == 10
-		assert restarted.ionice_ioclass == "idle"
-		assert restarted.ionice_value is None
-		restarted_proc = psutil.Process(restarted.pid)
-		assert restarted_proc.nice() == 10
-		read_ionice = getattr(restarted_proc, "ionice", None)
-		if read_ionice is not None and hasattr(psutil, "IOPRIO_CLASS_IDLE"):
-			assert read_ionice().ioclass == psutil.IOPRIO_CLASS_IDLE
-		proc = psutil.Process(restarted.pid)
-		proc.terminate()
-		proc.wait()
-
-	@pytest.mark.skipif(not hasattr(os, "geteuid"), reason="POSIX-only user switching")
-	def test_restart_preserves_user(self, state, temp_state_dir: Path):
-		original = start_process(state, "sleep 60", name="user_restart", user=str(os.geteuid()))
-		restarted = restart_process(state, original.id)
-		assert restarted.user == original.user
 		proc = psutil.Process(restarted.pid)
 		proc.terminate()
 		proc.wait()

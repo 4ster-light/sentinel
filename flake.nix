@@ -1,9 +1,14 @@
 {
-  description = "Sentinel - A lightweight, language-agnostic, process orchestrator with advanced features for developers and DevOps";
+  description = "Sentinel - A lightweight, language-agnostic, local process runner for developers and DevOps";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    flake-utils.url = "github:numtide/flake-utils";
+    # Shared curated systems list from nix-systems/default.
+    systems.url = "github:nix-systems/default";
+    flake-utils = {
+      url = "github:numtide/flake-utils";
+      inputs.systems.follows = "systems";
+    };
   };
 
   outputs =
@@ -11,6 +16,7 @@
       self,
       nixpkgs,
       flake-utils,
+      ...
     }:
     flake-utils.lib.eachDefaultSystem (
       system:
@@ -33,17 +39,13 @@
           ];
 
           propagatedBuildInputs = [
-            py.fastapi
-            py.jinja2
             py.psutil
             py.pyyaml
             py.rich
             py.typer
-            py.uvicorn
           ];
 
           nativeCheckInputs = [
-            py.httpx
             py.pytestCheckHook
             py.pytest-cov
             py.pytest-xdist
@@ -53,7 +55,6 @@
           pythonImportsCheck = [
             "sentinel_core"
             "sentinel_cli"
-            "sentinel_web"
           ];
 
           doCheck = true;

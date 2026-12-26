@@ -1,4 +1,4 @@
-"""Process identity checks: user, workdir, command line and PID reuse guards"""
+"""Process identity checks: workdir, command line and PID reuse guards"""
 
 import os
 import shlex
@@ -11,62 +11,6 @@ from sentinel_core.errors import ProcessIdentityError
 from sentinel_core.state import (
 	ProcessInfo,
 )
-
-
-def _resolve_process_user(user: str) -> tuple[str, int, int, list[int]]:
-	if os.name == "nt":
-		raise ValueError("Running a process as a specific user is not supported on Windows")
-
-	user_spec = user.strip()
-	if not user_spec:
-		raise ValueError("Process user cannot be empty")
-
-	import pwd
-
-	if user_spec.isdigit():
-		uid = int(user_spec)
-		try:
-			entry = pwd.getpwuid(uid)
-		except KeyError as e:
-			raise ValueError(f"User with UID {uid} was not found") from e
-		return entry.pw_name, entry.pw_uid, entry.pw_gid, os.getgrouplist(entry.pw_name, entry.pw_gid)
-
-	try:
-		entry = pwd.getpwnam(user_spec)
-	except KeyError as e:
-		raise ValueError(f"User '{user_spec}' was not found") from e
-	return entry.pw_name, entry.pw_uid, entry.pw_gid, os.getgrouplist(entry.pw_name, entry.pw_gid)
-
-
-def _validate_user_permissions(username: str, uid: int, gid: int) -> None:
-	if os.name == "nt":
-		raise ValueError("Running a process as a specific user is not supported on Windows")
-
-	current_uid = os.geteuid()
-	current_gid = os.getegid()
-
-	if current_uid == 0:
-		return
-
-	if uid != current_uid:
-		raise ValueError(
-			f"Cannot run as user '{username}' (uid: {uid}) without root privileges; current uid is {current_uid}"
-		)
-
-	if gid != current_gid:
-		raise ValueError(
-			f"Cannot switch to primary gid {gid} for user '{username}' without root privileges; current gid is {current_gid}"
-		)
-
-
-def _build_extra_groups(gid: int | None, group_ids: list[int] | None) -> list[int] | None:
-	if os.name == "nt" or gid is None or group_ids is None:
-		return None
-
-	if os.geteuid() != 0:
-		return None
-
-	return [group_id for group_id in group_ids if group_id != gid]
 
 
 def _same_directory(actual: str, expected: str) -> bool:

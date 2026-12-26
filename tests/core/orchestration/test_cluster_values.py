@@ -6,7 +6,7 @@ from typing import cast
 import pytest
 
 import sentinel_core.orchestration.cluster as cluster
-from sentinel_core.models import AutoscaleConfig, CgroupConfig, DockerConfig, HealthCheckConfig, ProcessInfo
+from sentinel_core.models import ProcessInfo
 from sentinel_core.orchestration.cluster import ScaleSpec, cluster_members, cluster_spec, scale_cluster
 from sentinel_core.state import State
 
@@ -74,20 +74,10 @@ class TestStartInstance:
 		template.base_env = {"A": "1"}
 		template.env = {"B": "2"}
 		template.group = "staff"
-		template.user = "alice"
 		template.env_file = ".env"
 		template.restart = True
-		template.health_check = HealthCheckConfig(
-			kind="tcp", target="localhost:9000", interval_seconds=10.0, timeout_seconds=2.0, failure_threshold=3
-		)
 		template.startup_timeout_seconds = 30.0
-		template.nice = 5
-		template.ionice_ioclass = "best_effort"
-		template.ionice_value = 2
 		template.depends_on = ["db"]
-		template.autoscale = AutoscaleConfig(cpu_high=80.0, cpu_low=40.0)
-		template.docker = DockerConfig(image="nginx", ports=[], volumes=[], engine="docker")
-		template.cgroup = CgroupConfig(cpus=1)
 		template.secrets_file = "/srv/secrets.env"
 		state = fake_state([])
 
@@ -100,24 +90,16 @@ class TestStartInstance:
 			"base_env": {"A": "1"},
 			"group": "staff",
 			"restart": True,
-			"user": "alice",
 			"env": {"B": "2"},
 			"env_file": ".env",
 			"cwd": "/srv/app",
-			"health_check": template.health_check,
 			"startup_timeout_seconds": 30.0,
-			"nice": 5,
-			"ionice_ioclass": "best_effort",
-			"ionice_value": 2,
 			"depends_on": ["db"],
 			"cluster": "web",
 			"cluster_index": 2,
 			"cluster_min": 2,
 			"cluster_max": 4,
-			"autoscale": template.autoscale,
-			"docker": template.docker,
-			"cgroup": template.cgroup,
-			"secrets_file": template.secrets_file,
+			"secrets_file": "/srv/secrets.env",
 		}
 
 

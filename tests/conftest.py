@@ -10,7 +10,6 @@ from typing import Any
 
 import pytest
 
-import sentinel_core.isolation.cgroups as cgroups
 from sentinel_core.models import ProcessInfo
 from sentinel_core.state import State
 
@@ -140,58 +139,6 @@ def pid_is_gone() -> Callable[[int], bool]:
 	return gone
 
 
-FAKE_ENGINE_SCRIPT = """#!/bin/sh
-last=""
-for arg in "$@"; do last="$arg"; done
-case "$1" in
-	run)
-		name=""
-		shift
-		while [ $# -gt 0 ]; do
-			case "$1" in
-				--name) name="$2" ;;
-			esac
-			shift
-		done
-		mkdir -p "$FAKE_ENGINE_STATE"
-		echo $$ > "$FAKE_ENGINE_STATE/$name.pid"
-		exec sh -c "$last"
-		;;
-	stop|kill)
-		pid_file="$FAKE_ENGINE_STATE/$last.pid"
-		if [ -f "$pid_file" ]; then
-			kill "$(cat "$pid_file")" 2>/dev/null
-			rm -f "$pid_file"
-		fi
-		;;
-esac
-"""
-
-
-@pytest.fixture
-def fake_engine(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
-	"""A hermetic container engine: run execs the wrapped command, stop and kill end it."""
-	engine_bin = tmp_path / "engine-bin"
-	engine_bin.mkdir()
-	script = engine_bin / "docker"
-	script.write_text(FAKE_ENGINE_SCRIPT)
-	script.chmod(0o700)
-	state_dir = tmp_path / "engine-state"
-	monkeypatch.setenv("FAKE_ENGINE_STATE", str(state_dir))
-	monkeypatch.setenv("PATH", f"{engine_bin}{os.pathsep}{os.environ.get('PATH', '')}")
-	return state_dir
-
-
-@pytest.fixture
-def cgroup_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
-	"""A fake cgroups v2 unified hierarchy the tests write their control files into."""
-	root = tmp_path / "cgroup"
-	root.mkdir()
-	(root / "cgroup.controllers").write_text("cpuset cpu io memory pids\n")
-	monkeypatch.setattr(cgroups, "CGROUP_ROOT", root)
-	return root
-
-
 def pytest_configure() -> None:
 	# Rich caches color support when the CLI modules are imported during collection.
 	os.environ.pop("FORCE_COLOR", None)
@@ -201,11 +148,3 @@ def pytest_configure() -> None:
 		from mutmut.configuration import config
 
 		config()
-
-
-@pytest.fixture(autouse=True)
-def short_container_stop_wait(monkeypatch: pytest.MonkeyPatch) -> None:
-	"""Bound the container stop poll so a wrong stop command fails fast."""
-	from sentinel_core.process import containers
-
-	monkeypatch.setattr(containers, "_CONTAINER_STOP_WAIT_SECONDS", 0.3)

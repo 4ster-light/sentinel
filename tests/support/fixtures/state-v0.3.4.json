@@ -1,0 +1,83 @@
+{
+  "next_id": 5,
+  "processes": {
+    "1": {
+      "id": 1,
+      "pid": 12345,
+      "name": "api",
+      "cmd": "python app.py",
+      "cwd": "/srv/app",
+      "restart": true,
+      "user": "alice",
+      "started_at": "2026-01-01T00:00:00",
+      "stdout_log": "/home/user/.sentinel/logs/api.stdout.log",
+      "stderr_log": "/home/user/.sentinel/logs/api.stderr.log",
+      "env": {
+        "PORT": "8000"
+      },
+      "group": "web",
+      "depends_on": [],
+      "cluster": null,
+      "cluster_index": null,
+      "cluster_min": null,
+      "cluster_max": null,
+      "autoscale": {
+        "cpu_high": 80.0,
+        "cpu_low": 40.0
+      },
+      "env_file": "/srv/app.env",
+      "secrets_file": null,
+      "docker": {
+        "image": "python:3.14",
+        "ports": [],
+        "volumes": [],
+        "engine": "docker"
+      },
+      "cgroup": {
+        "cpus": 1.5,
+        "memory_bytes": 536870912,
+        "pids_limit": 50
+      },
+      "health_check": {
+        "kind": "http",
+        "target": "http://localhost:8000/health",
+        "interval_seconds": 10.0,
+        "timeout_seconds": 2.0,
+        "failure_threshold": 3
+      },
+      "health_failures": 0,
+      "health_last_checked_at": null,
+      "startup_timeout_seconds": 30.0,
+      "nice": 5,
+      "ionice_ioclass": "best_effort",
+      "ionice_value": 2,
+      "stopped": false,
+      "create_time": 1767225600.0,
+      "base_env": null
+    }
+  },
+  "ports": {
+    "8000": {
+      "port": 8000,
+      "name": "api",
+      "allocated_at": "2026-01-01T00:00:00"
+    }
+  },
+  "groups": {
+    "web": {
+      "name": "web",
+      "created_at": "2026-01-01T00:00:00",
+      "env": {},
+      "env_file": null
+    }
+  },
+  "remotes": {
+    "example.com": {
+      "host": "example.com",
+      "user": "alice",
+      "port": 22,
+      "created_at": "2026-01-01T00:00:00",
+      "batch_mode": true
+    }
+  }
+}

@@ -38,6 +38,8 @@ with `nix develop -c just -l`.
 | `just fmt`                 | `ruff format` (write)                                        |
 | `just b` / `just build`    | `nix build`                                                  |
 | `just s` / `just serve`    | Serve the HTML coverage report at :8000                      |
+| `just docs`                | Preview the docs at `/sentinel/`                             |
+| `just docs-check`          | Build the docs with `--strict`                               |
 
 ## Issue pre-stage
 
@@ -79,22 +81,20 @@ Feature and release work starts with GitHub issues:
 > - Follow [conventional commits](https://gist.github.com/qoomon/5dfcdf8eec66a051ecd85625518cfd13)
 >   (`feat(scope): ...`, `fix(core): ...`, `docs: ...`).
 > - New behavior and bug fixes require tests. Coverage is measured on
->   `sentinel_core`, `sentinel_cli` and `sentinel_web` and must stay at or above 85%.
+>   `sentinel_core` and `sentinel_cli` and must stay at or above 85%.
 > - Follow TDD: write the failing test first, then the implementation.
 
 ## Project shape
 
 - `src/sentinel_core` — domain logic with no CLI dependencies, usable as a library.
 - `src/sentinel_cli` — Typer/Rich presentation layer over the core.
-- `src/sentinel_web` — FastAPI dashboard web layer over the core.
 - CLI entry point: `sentinel_cli:app` (installed as `sentinel`).
-- Tests mirror the source layout under `tests/` (`tests/core`, `tests/cli`, `tests/web`).
+- Tests mirror the source layout under `tests/` (`tests/core`, `tests/cli`, `tests/integration`).
 - State lives in `~/.sentinel/`; override with `SENTINEL_STATE_DIR`. Tests set
   this and other globals via the autouse `isolated_runtime` fixture in
   `tests/conftest.py`.
 - Rule of thumb: *what happens* belongs in `sentinel_core`; *how it looks or is
-  phrased* belongs in `sentinel_cli`; the dashboard web layer belongs in
-  `sentinel_web`.
+  phrased* belongs in `sentinel_cli`. The Rich dashboard lives in the CLI layer.
 
 ## Style constraints
 

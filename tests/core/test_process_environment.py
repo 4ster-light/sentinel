@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 
 from sentinel_core.process import restart_process
@@ -50,20 +49,6 @@ time.sleep(60)
 	restart_process(state, info.id)
 	wait_for(lambda: result.stat().st_mtime > first_write)
 	assert json.loads(result.read_text()) == first
-
-
-def test_regression_user_environment_matches_account(spawn_process, tmp_path: Path, wait_for) -> None:
-	import json
-	import pwd
-	import shlex
-	import sys
-
-	account = pwd.getpwuid(os.geteuid())
-	result = tmp_path / "user.json"
-	code = f"import os,json,time; open({str(result)!r},'w').write(json.dumps([os.getuid(),os.environ['HOME'],os.environ['USER']])); time.sleep(60)"
-	spawn_process(shlex.join([sys.executable, "-c", code]), name="user-env", user=account.pw_name)
-	wait_for(lambda: result.exists() and result.read_text())
-	assert json.loads(result.read_text()) == [account.pw_uid, account.pw_dir, account.pw_name]
 
 
 def test_regression_batch_start_preserves_environment_precedence(

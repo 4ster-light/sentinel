@@ -11,14 +11,12 @@ RANKS = {
 	"errors": 0,
 	"humanize": 0,
 	"models": 0,
-	"isolation": 1,
 	"state": 1,
 	"dependencies": 1,
 	"process": 2,
 	"config": 3,
-	"metrics": 3,
 	"orchestration": 3,
-	"remote": 3,
+	"systemd": 3,
 }
 
 
