@@ -74,8 +74,13 @@ def test_dashboard_live_loop_refreshes_until_interrupted(state: State, monkeypat
 		def update(self, renderable: object) -> None:
 			updates.append(renderable)
 
+	calls: int = 0
+
 	def interrupt(_: float) -> None:
-		raise KeyboardInterrupt
+		nonlocal calls
+		calls += 1
+		if calls >= 2:
+			raise KeyboardInterrupt
 
 	monkeypatch.setattr(module, "Live", FakeLive)
 	monkeypatch.setattr(module.time, "sleep", interrupt)
@@ -83,4 +88,4 @@ def test_dashboard_live_loop_refreshes_until_interrupted(state: State, monkeypat
 
 	module.dashboard(refresh=0.5, once=False)
 
-	assert updates == []
+	assert len(updates) == 1

@@ -142,3 +142,74 @@ class TestDaemonCommands:
 			result = runner.invoke(app, ["daemon", "status"])
 			assert result.exit_code == 0
 			assert "not running" in result.stdout
+
+	def test_daemon_start_timeout_kills_unresponsive_child(
+		self, temp_state_dir: Path, monkeypatch: pytest.MonkeyPatch
+	) -> None:
+		killed: list[bool] = []
+
+		class FakeProc:
+			pid = 424242
+
+			def poll(self) -> int | None:
+				return None
+
+			def kill(self) -> None:
+				killed.append(True)
+
+			def wait(self) -> int:
+				return -9
+
+		ticks = iter([0.0, 20.0])
+		monkeypatch.setattr(daemon, "_get_daemon_pid", lambda: None)
+		monkeypatch.setattr(daemon.subprocess, "Popen", lambda *a, **kw: FakeProc())
+		monkeypatch.setattr(daemon.time, "monotonic", lambda: next(ticks, 20.0))
+
+		result = runner.invoke(app, ["daemon", "start"])
+		assert result.exit_code == 1
+		assert "Daemon failed to start" in result.stdout
+		assert killed == [True]
+
+	def test_daemon_stop_handles_timeout_nosuchprocess_and_error(
+		self, temp_state_dir: Path, monkeypatch: pytest.MonkeyPatch
+	) -> None:
+		import psutil
+
+		killed: list[bool] = []
+
+		class HangingProc:
+			def __init__(self, pid: int) -> None:
+				self.pid = pid
+
+			def terminate(self) -> None:
+				pass
+
+			def wait(self, timeout: float | None = None) -> int:
+				if not killed:
+					raise psutil.TimeoutExpired(timeout or 0)
+				return -9
+
+			def kill(self) -> None:
+				killed.append(True)
+
+		monkeypatch.setattr(daemon, "_get_daemon_pid", lambda: 12345)
+		monkeypatch.setattr(daemon.psutil, "Process", HangingProc)
+		res = runner.invoke(app, ["daemon", "stop"])
+		assert res.exit_code == 0
+		assert killed == [True]
+
+		class VanishedProc:
+			def __init__(self, pid: int) -> None:
+				raise psutil.NoSuchProcess(pid)
+
+		monkeypatch.setattr(daemon.psutil, "Process", VanishedProc)
+		assert runner.invoke(app, ["daemon", "stop"]).exit_code == 0
+
+		class FailingProc:
+			def __init__(self, pid: int) -> None:
+				raise psutil.AccessDenied(pid)
+
+		monkeypatch.setattr(daemon.psutil, "Process", FailingProc)
+		err_res = runner.invoke(app, ["daemon", "stop"])
+		assert err_res.exit_code == 1
+		assert "Failed to stop daemon" in err_res.stdout

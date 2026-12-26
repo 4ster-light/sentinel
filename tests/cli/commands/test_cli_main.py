@@ -223,3 +223,71 @@ class TestMainCommands:
 		_ = start_process(state, "sleep 10", name="forcestopall1")
 		result = runner.invoke(app, ["stopall", "--force"])
 		assert result.exit_code == 0
+
+	def test_stopall_empty(self):
+		result = runner.invoke(app, ["stopall"])
+		assert result.exit_code == 0
+		assert "No processes to stop" in result.stdout
+
+	def test_run_shell_rejects_multiple_arguments(self, state: State):
+		result = runner.invoke(app, ["run", "--shell", "echo", "hello"])
+		assert result.exit_code == 1
+		assert "--shell requires one command string" in result.stderr
+
+	def test_run_rejects_unclosed_quote(self, state: State):
+		result = runner.invoke(app, ["run", "echo 'unterminated"])
+		assert result.exit_code == 1
+		assert "valid executable name" in result.stderr
+
+	def test_clean_removes_dead_processes(self, state: State):
+		from sentinel_core.models import ProcessInfo
+
+		state.add_process(
+			ProcessInfo(
+				id=1,
+				pid=999999,
+				name="deadproc",
+				cmd="sleep 1",
+				cwd=".",
+				restart=False,
+				started_at="2026-01-01T00:00:00",
+				stdout_log="",
+				stderr_log="",
+			)
+		)
+		result = runner.invoke(app, ["clean"])
+		assert result.exit_code == 0
+		assert "Removed dead process" in result.stdout
+		assert "deadproc" in result.stdout
+
+	def test_batch_control_reports_dependency_errors_and_partial_failures(self, state: State, monkeypatch):
+		import sentinel_cli.commands.control as control_mod
+		from sentinel_core.dependencies import DependencyError
+
+		info1 = start_process(state, "sleep 10", name="p1")
+		info2 = start_process(state, "sleep 10", name="p2")
+
+		for command, helper in (
+			("stopall", "batch_stop_processes"),
+			("startall", "batch_start_processes"),
+			("restartall", "batch_restart_processes"),
+		):
+			monkeypatch.setattr(
+				control_mod,
+				helper,
+				lambda *a, **kw: (_ for _ in ()).throw(DependencyError("cycle detected")),
+			)
+			dep_result = runner.invoke(app, [command])
+			assert dep_result.exit_code == 1
+			assert "cycle detected" in dep_result.stderr
+
+			monkeypatch.setattr(control_mod, helper, lambda *a, **kw: ([info1], [(info2, "boom")]))
+			partial_result = runner.invoke(app, [command])
+			assert partial_result.exit_code == 1
+			assert "boom" in partial_result.stderr
+			assert "failed 1 process(es)" in partial_result.stdout
+
+	def test_docs_click_exposes_click_command(self):
+		from sentinel_cli.docs_click import cli
+
+		assert cli.name is not None

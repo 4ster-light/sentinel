@@ -203,3 +203,63 @@ class TestGroupCommands:
 		result = runner.invoke(app, ["group", "delete", "testgroup", "--stop"])
 		assert result.exit_code == 0
 		assert "Deleted" in result.stdout
+
+	def test_group_delete_unassigns_processes_without_flag(self, state: State):
+		state.create_group("testgroup")
+		info = start_process(state, "sleep 10", name="proc1")
+		state.add_process_to_group("testgroup", info.id)
+
+		result = runner.invoke(app, ["group", "delete", "testgroup"])
+		assert result.exit_code == 0
+		assert "unassigned from group" in result.stdout
+
+	def test_group_list_specific_shows_env_and_empty_processes(self, state: State, tmp_path):
+		env_file = tmp_path / "group.env"
+		env_file.write_text("A=1\n")
+		state.create_group("envgroup", env={"KEY": "VAL"}, env_file=str(env_file))
+
+		result = runner.invoke(app, ["group", "list", "envgroup"])
+		assert result.exit_code == 0
+		assert "Environment file:" in result.stdout
+		assert "KEY=VAL" in result.stdout
+		assert "Processes: none" in result.stdout
+
+	def test_group_stop_and_restart_empty_and_nonexistent(self, state: State):
+		state.create_group("empty")
+
+		assert runner.invoke(app, ["group", "stop", "empty"]).exit_code == 0
+		assert runner.invoke(app, ["group", "restart", "empty"]).exit_code == 0
+		assert runner.invoke(app, ["group", "restart", "missing"]).exit_code == 1
+
+	def test_group_batch_errors_and_partial_failures(self, state: State, monkeypatch):
+		import sentinel_cli.commands.group as group_mod
+		from sentinel_core.dependencies import DependencyError
+
+		state.create_group("web")
+		info1 = start_process(state, "sleep 10", name="w1")
+		info2 = start_process(state, "sleep 10", name="w2")
+		state.add_process_to_group("web", info1.id)
+		state.add_process_to_group("web", info2.id)
+
+		for subcmd, helper in (
+			("start", "batch_start_processes"),
+			("restart", "batch_restart_processes"),
+		):
+			monkeypatch.setattr(
+				group_mod,
+				helper,
+				lambda *a, **kw: (_ for _ in ()).throw(DependencyError("dep cycle")),
+			)
+			dep_res = runner.invoke(app, ["group", subcmd, "web"])
+			assert dep_res.exit_code == 1
+			assert "dep cycle" in dep_res.stdout
+
+		for subcmd, helper in (
+			("start", "batch_start_processes"),
+			("stop", "batch_stop_processes"),
+			("restart", "batch_restart_processes"),
+		):
+			monkeypatch.setattr(group_mod, helper, lambda *a, **kw: ([info1], [(info2, "failed")]))
+			res = runner.invoke(app, ["group", subcmd, "web"])
+			assert res.exit_code == 1
+			assert "failed 1 process(es)" in res.stdout
