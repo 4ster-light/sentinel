@@ -1,5 +1,5 @@
 site_name: Sentinel
-site_description: A lightweight, language-agnostic, local process runner
+site_description: Run, inspect and log local project processes from the command line.
 site_url: https://4ster-light.github.io/sentinel/
 repo_url: https://github.com/4ster-light/sentinel
 repo_name: 4ster-light/sentinel
@@ -60,6 +60,9 @@ plugins:
             Home: Inicio
             Quick start: Inicio rápido
             Install: Instalación
+            Tutorials: Tutoriales
+            Run a local stack: Ejecutar una pila local
+            Move a service to systemd: Mover un servicio a systemd
             Guide: Guía
             Processes: Procesos
             Clusters: Clústeres
@@ -69,7 +72,6 @@ plugins:
             systemd handoff: Delegación a systemd
             Reference: Referencia
             CLI: CLI
-            CLI (generated): CLI (generada)
             Configuration: Configuración
             Operations: Operaciones
             Scope: Alcance
@@ -108,6 +110,9 @@ nav:
   - Home: index.md
   - Quick start: quickstart.md
   - Install: install.md
+  - Tutorials:
+      - Run a local stack: tutorials/local-stack.md
+      - Move a service to systemd: tutorials/systemd-handoff.md
   - Guide:
       - Processes: guide/processes.md
       - Clusters: guide/clusters.md
@@ -117,7 +122,6 @@ nav:
       - Logs: guide/logs.md
   - Reference:
       - CLI: reference/cli.md
-      - CLI (generated): reference/cli-generated.md
       - Configuration: reference/config.md
   - Operations:
       - Scope: operations/scope.md

@@ -30,7 +30,7 @@ sentinel status worker
 sentinel dashboard
 ```
 
-`sentinel list` shows every managed process and its state. `sentinel status worker` shows the PID, the uptime, CPU and memory, the group, the cluster and the log paths. `sentinel dashboard` and `sentinel dash` show a read-only live table.
+`sentinel list` shows every managed process and its state. `sentinel status worker` shows the PID, status, CPU, memory, uptime, restart flag, group, dependencies, working directory, command and log paths. `sentinel dashboard` and `sentinel dash` show a read-only live table.
 
 ## 4. Read the logs
 

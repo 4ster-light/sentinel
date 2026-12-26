@@ -30,7 +30,7 @@ sentinel status worker
 sentinel dashboard
 ```
 
-`sentinel list` muestra todos los procesos gestionados y su estado. `sentinel status worker` muestra el PID, el tiempo activo, la CPU, la memoria, el grupo, el clúster y las rutas de registro. `sentinel dashboard` y `sentinel dash` muestran una tabla en vivo de solo lectura.
+`sentinel list` muestra todos los procesos gestionados y su estado. `sentinel status worker` muestra el PID, el estado, la CPU, la memoria, el tiempo activo, la opción de reinicio, el grupo, las dependencias, el directorio de trabajo, el comando y las rutas de registro. `sentinel dashboard` y `sentinel dash` muestran una tabla en vivo de solo lectura.
 
 ## 4. Leer los registros
 

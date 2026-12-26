@@ -14,13 +14,15 @@ sudo dnf copr enable 4ster-light/sentinel-pm
 sudo dnf install sentinel-pm
 ```
 
+El empaquetado para los repositorios oficiales de Fedora está previsto para una versión futura.
+
 ## Nix
 
 ```bash
 nix profile add github:4ster-light/sentinel
 ```
 
-En NixOS añade el flake a la configuración del sistema.
+En NixOS, añade el flake a la configuración del sistema. La inclusión en `nixpkgs`, junto con módulos de NixOS, Home Manager y overlay, está prevista para una versión futura.
 
 ## PyPI
 
@@ -28,7 +30,7 @@ En NixOS añade el flake a la configuración del sistema.
 uv tool install sentinel-pm
 ```
 
-Con pip:
+O con `pip`:
 
 ```bash
 pip install sentinel-pm
@@ -38,11 +40,13 @@ Actualiza con `uv tool upgrade sentinel-pm`.
 
 ## Desde el código
 
+Con `uv`:
+
 ```bash
 uv tool install git+https://github.com/4ster-light/sentinel
 ```
 
-Con pip:
+O con `pip`:
 
 ```bash
 pip install git+https://github.com/4ster-light/sentinel

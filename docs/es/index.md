@@ -6,14 +6,15 @@ hide:
 <div class="hero" markdown>
 <div class="hero-copy" markdown>
 
-<p class="kicker">Ejecutor de procesos local</p>
+<p class="kicker">Sentinel</p>
 
-# Ejecuta los comandos de este proyecto.
+# Un ejecutor de procesos local e independiente del lenguaje.
 
-<p class="lede">Inicia un comando. Sentinel guarda su estado, rota sus registros y muestra lo que se ejecuta. Sin archivos de servicio y sin permisos especiales.</p>
+<p class="lede">Inicia comandos en segundo plano en tu equipo, consulta sus registros rotados de stdout y stderr, agrupa procesos en grupos y clústeres, e imprime una unidad de usuario de systemd cuando un proceso deba persistir.</p>
 
 <div class="actions">
 <a href="quickstart.md" class="md-button md-button--primary">Empezar</a>
+<a href="tutorials/local-stack.md" class="text-link">Tutoriales</a>
 <a href="install.md" class="text-link">Instalar</a>
 </div>
 
@@ -23,11 +24,11 @@ hide:
 
 <div class="terminal">
 <div class="terminal-head">sentinel</div>
-<div class="terminal-body"><span class="p">$</span> sentinel run worker.py --name worker
-<span class="ok">started</span> worker (pid 4821)
+<div class="terminal-body"><span class="p">$</span> sentinel run "python worker.py" -n worker
+<span class="ok">✓ Started</span> worker (id: 1, pid: 4821)
 
 <span class="p">$</span> sentinel list
-<span class="dim">ID  NAME    PID   STATE</span>
+<span class="dim">ID  NAME    PID   STATUS</span>
 1   worker  4821  running
 
 <span class="p">$</span> sentinel logs worker
@@ -95,7 +96,19 @@ hide:
     uv tool install sentinel-pm
     ```
 
-Consulta [Instalación](install.md) para ver todos los canales.
+=== "Desde el código"
+
+    ```bash
+    uv tool install git+https://github.com/4ster-light/sentinel
+    ```
+
+    O con `pip`:
+
+    ```bash
+    pip install git+https://github.com/4ster-light/sentinel
+    ```
+
+Consulta [Instalación](install.md) para ver todos los canales y los paquetes de distribución previstos.
 
 ## Tu primer proceso
 

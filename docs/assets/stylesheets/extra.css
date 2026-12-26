@@ -20,8 +20,8 @@
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
-  gap: 3rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 2.5rem;
   align-items: start;
   padding: 2.5rem 0;
   border-bottom: 1px solid var(--rule);
@@ -118,7 +118,7 @@
   font-size: 0.72rem;
   line-height: 1.8;
   white-space: pre;
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .p {

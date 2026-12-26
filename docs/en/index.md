@@ -6,14 +6,15 @@ hide:
 <div class="hero" markdown>
 <div class="hero-copy" markdown>
 
-<p class="kicker">Local process runner</p>
+<p class="kicker">Sentinel</p>
 
-# Run the commands of this project.
+# A language-agnostic local process runner.
 
-<p class="lede">Start a command. Sentinel records its state, rotates its logs and shows what runs. No service files and no privileged setup.</p>
+<p class="lede">Start background commands on your host, read rotated stdout and stderr logs, organize processes into groups and clusters, and print a systemd user unit when a process needs to persist.</p>
 
 <div class="actions">
 <a href="quickstart.md" class="md-button md-button--primary">Get started</a>
+<a href="tutorials/local-stack.md" class="text-link">Tutorials</a>
 <a href="install.md" class="text-link">Install</a>
 </div>
 
@@ -23,11 +24,11 @@ hide:
 
 <div class="terminal">
 <div class="terminal-head">sentinel</div>
-<div class="terminal-body"><span class="p">$</span> sentinel run worker.py --name worker
-<span class="ok">started</span> worker (pid 4821)
+<div class="terminal-body"><span class="p">$</span> sentinel run "python worker.py" -n worker
+<span class="ok">✓ Started</span> worker (id: 1, pid: 4821)
 
 <span class="p">$</span> sentinel list
-<span class="dim">ID  NAME    PID   STATE</span>
+<span class="dim">ID  NAME    PID   STATUS</span>
 1   worker  4821  running
 
 <span class="p">$</span> sentinel logs worker
@@ -95,7 +96,19 @@ hide:
     uv tool install sentinel-pm
     ```
 
-See [Install](install.md) for every channel.
+=== "From source"
+
+    ```bash
+    uv tool install git+https://github.com/4ster-light/sentinel
+    ```
+
+    Or with `pip`:
+
+    ```bash
+    pip install git+https://github.com/4ster-light/sentinel
+    ```
+
+See [Install](install.md) for every channel and planned distribution packages.
 
 ## Your first process
 
