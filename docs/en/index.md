@@ -12,10 +12,10 @@ hide:
 
 <p class="lede">Start background commands on your host, read rotated stdout and stderr logs, organize processes into groups and clusters, and print a systemd user unit when a process needs to persist.</p>
 
-<div class="actions">
-<a href="quickstart.md" class="md-button md-button--primary">Get started</a>
-<a href="tutorials/local-stack.md" class="text-link">Tutorials</a>
-<a href="install.md" class="text-link">Install</a>
+<div class="actions" markdown>
+[Get started](quickstart.md){ .md-button .md-button--primary }
+[Tutorials](tutorials/local-stack.md){ .text-link }
+[Install](install.md){ .text-link }
 </div>
 
 <p class="meta">Linux · macOS · Python 3.14+ · GPL-3.0-or-later</p>

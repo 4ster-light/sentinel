@@ -42,6 +42,7 @@
   font-weight: 600;
   line-height: 1.04;
   letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
 .lede {
@@ -52,11 +53,20 @@
   line-height: 1.65;
 }
 
-.actions {
+.actions,
+.actions > p {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1.5rem;
+  gap: 2rem;
+}
+
+.actions {
   margin-top: 2rem;
+}
+
+.actions > p {
+  margin: 0;
 }
 
 .actions .md-button {
@@ -164,7 +174,8 @@
     font-size: 2rem;
   }
 
-  .actions {
+  .actions,
+  .actions > p {
     gap: 1rem;
   }
 }
