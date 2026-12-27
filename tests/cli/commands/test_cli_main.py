@@ -291,3 +291,17 @@ class TestMainCommands:
 		from sentinel_cli.docs_click import cli
 
 		assert cli.name is not None
+
+	def test_register_main_commands_registers_all_four_groups(self):
+		import typer
+
+		from sentinel_cli.main import register_main_commands
+
+		fresh = typer.Typer()
+		register_main_commands(fresh)
+		names = {
+			cmd.name or getattr(cmd.callback, "__name__", "")
+			for cmd in fresh.registered_commands
+			if cmd.callback is not None
+		}
+		assert {"run", "stop", "list", "clean"} <= names

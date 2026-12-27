@@ -48,7 +48,9 @@ def _service_lines(
 	*,
 	kill_mode: str = "control-group",
 ) -> list[str]:
-	_check_fields([description, info.cmd, info.cwd, info.env_file or "", info.secrets_file or ""])
+	_check_fields(
+		[value for value in (description, info.cmd, info.cwd, info.env_file, info.secrets_file) if value is not None]
+	)
 	lines = [
 		"[Unit]",
 		f"Description={description}",

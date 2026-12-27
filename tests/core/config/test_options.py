@@ -7,43 +7,43 @@ from sentinel_core.models.naming import ScaleSpec
 
 
 class TestStartOptionsValidation:
-	def test_valid_defaults(self):
-		options = StartOptions(cmd="sleep 10")
-		options.validate()
+	def test_valid_defaults_and_fractional_timeout(self):
+		StartOptions(cmd="sleep 10").validate()
+		StartOptions(cmd="sleep 10", startup_timeout_seconds=0.5).validate()
 
 	def test_invalid_startup_timeout(self):
 		options = StartOptions(cmd="sleep 10", startup_timeout_seconds=0)
-		with pytest.raises(ValueError, match="startup-timeout"):
+		with pytest.raises(ValueError, match=r"^--startup-timeout must be greater than 0$"):
 			options.validate()
 
 	def test_invalid_instances(self):
 		options = StartOptions(cmd="sleep 10", instances=0)
-		with pytest.raises(ValueError, match="instances"):
+		with pytest.raises(ValueError, match=r"^--instances must be at least 1$"):
 			options.validate()
 
 	def test_scale_cannot_be_combined_with_instances(self):
 		options = StartOptions(cmd="sleep 10", instances=2, scale="2-4")
-		with pytest.raises(ValueError, match="cannot be combined"):
+		with pytest.raises(ValueError, match=r"^--scale cannot be combined with --instances$"):
 			options.validate()
 
 	def test_scale_cannot_be_combined_with_depends_on(self):
 		options = StartOptions(cmd="sleep 10", scale="2-4", depends_on=["db"])
-		with pytest.raises(ValueError, match="--scale cannot be combined with --depends-on"):
+		with pytest.raises(ValueError, match=r"^--scale cannot be combined with --depends-on$"):
 			options.validate()
 
 	def test_depends_on_rejects_blank_names(self):
 		options = StartOptions(cmd="sleep 10", depends_on=["  "])
-		with pytest.raises(ValueError, match="requires a process name"):
+		with pytest.raises(ValueError, match=r"^--depends-on requires a process name$"):
 			options.validate()
 
 	def test_depends_on_cannot_name_the_process_itself(self):
 		options = StartOptions(cmd="sleep 10", name="api", depends_on=["api"])
-		with pytest.raises(ValueError, match="cannot name the process itself"):
+		with pytest.raises(ValueError, match=r"^--depends-on cannot name the process itself$"):
 			options.validate()
 
 	def test_depends_on_cannot_be_combined_with_instances(self):
 		options = StartOptions(cmd="sleep 10", instances=2, depends_on=["db"])
-		with pytest.raises(ValueError, match="--depends-on cannot be combined with --instances"):
+		with pytest.raises(ValueError, match=r"^--depends-on cannot be combined with --instances$"):
 			options.validate()
 
 	def test_invalid_scale_is_rejected(self):
