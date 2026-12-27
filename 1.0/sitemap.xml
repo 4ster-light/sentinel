@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0es/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/install/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0/install/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0es/install/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/quickstart/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0/quickstart/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0es/quickstart/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/guide/clusters/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0/guide/clusters/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0es/guide/clusters/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/guide/dashboard/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0/guide/dashboard/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0es/guide/dashboard/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/guide/isolation/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0/guide/isolation/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0es/guide/isolation/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/guide/logs/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0/guide/logs/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0es/guide/logs/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/guide/processes/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0/guide/processes/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0es/guide/processes/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/guide/systemd/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0/guide/systemd/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0es/guide/systemd/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/operations/scope/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0/operations/scope/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0es/operations/scope/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/operations/upgrade/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0/operations/upgrade/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0es/operations/upgrade/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/reference/cli/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0/reference/cli/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0es/reference/cli/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/reference/config/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0/reference/config/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0es/reference/config/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/tutorials/local-stack/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0/tutorials/local-stack/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0es/tutorials/local-stack/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/tutorials/systemd-handoff/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0/tutorials/systemd-handoff/"/>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0es/tutorials/systemd-handoff/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/es/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0/es/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/es/install/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0/es/install/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0install/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/es/quickstart/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0/es/quickstart/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0quickstart/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/es/guide/clusters/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0/es/guide/clusters/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0guide/clusters/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/es/guide/dashboard/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0/es/guide/dashboard/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0guide/dashboard/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/es/guide/isolation/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0/es/guide/isolation/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0guide/isolation/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/es/guide/logs/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0/es/guide/logs/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0guide/logs/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/es/guide/processes/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0/es/guide/processes/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0guide/processes/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/es/guide/systemd/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0/es/guide/systemd/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0guide/systemd/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/es/operations/scope/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0/es/operations/scope/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0operations/scope/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/es/operations/upgrade/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0/es/operations/upgrade/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0operations/upgrade/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/es/reference/cli/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0/es/reference/cli/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0reference/cli/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/es/reference/config/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0/es/reference/config/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0reference/config/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/es/tutorials/local-stack/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0/es/tutorials/local-stack/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0tutorials/local-stack/"/>
+    </url>
+    <url>
+        <loc>https://4ster-light.github.io/sentinel/1.0/es/tutorials/systemd-handoff/</loc>
+        <lastmod>1980-01-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="es" href="https://4ster-light.github.io/sentinel/1.0/es/tutorials/systemd-handoff/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://4ster-light.github.io/sentinel/1.0tutorials/systemd-handoff/"/>
+    </url>
+</urlset>
