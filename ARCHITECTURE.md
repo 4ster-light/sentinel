@@ -46,7 +46,7 @@ a higher layer.
 `app.py` builds the Typer root and registers every command group. `main.py`
 registers the process commands. `commands/` holds one module per command
 group: `run`, `control`, `inspect`, `clean`, `group`, `cluster`, `port`,
-`daemon`, `dashboard`, `unit` and `up`. `common.py` holds shared helpers such
+`daemon`, `dashboard`, `unit`, `up` and `version`. `common.py` holds shared helpers such
 as `load_state()`.
 
 ### Tests
@@ -94,7 +94,7 @@ makes each managed process the leader of its own process group. `stop`
 signals the entire group so children of compound commands (`cmd1 && cmd2`,
 background jobs) die with the leader. Sentinel keeps process-group signalling
 and PID-reuse checks. It does not wrap containers, write cgroups, change
-progress priority or switch users.
+process priority or switch users.
 
 Exit codes: `0` success, `1` handled failure.
 
