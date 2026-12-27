@@ -143,6 +143,7 @@ pip install git+https://github.com/4ster-light/sentinel
 | `sentinel port` | Allocate, list and free ports |
 | `sentinel dashboard`, `sentinel dash` | Show the read-only live process table |
 | `sentinel unit` | Generate a systemd user unit |
+| `sentinel version` | Show the installed Sentinel version (`--version`, `-V`) |
 
 Run `sentinel <command> --help` for every option.
 
