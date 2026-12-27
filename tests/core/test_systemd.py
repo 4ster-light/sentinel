@@ -68,7 +68,7 @@ class TestSingleUnit:
 			"\n"
 			"[Service]\n"
 			"Type=simple\n"
-			'WorkingDirectory="/srv/appX"\n'
+			"WorkingDirectory=/srv/appX\n"
 			'ExecStart=/bin/sh -c "python \\"app\\\\X.py\\" --value $$HOME && date +%%s"\n'
 			"EnvironmentFile=/srv/app.env\n"
 			"EnvironmentFile=/srv/secrets.env\n"
@@ -131,7 +131,7 @@ class TestGroupUnit:
 			"\n"
 			"[Service]\n"
 			"Type=simple\n"
-			'WorkingDirectory="/srv/app"\n'
+			"WorkingDirectory=/srv/app\n"
 			'ExecStart=/bin/sh -c "python app.py"\n'
 			"KillMode=control-group\n"
 			"KillSignal=SIGTERM\n"
