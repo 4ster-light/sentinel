@@ -274,7 +274,7 @@ group = "api"
 
 A top-level `secrets_file` names an env file. Its values join the environment of every process in the file. The state file keeps the reference, not the value.
 
-Removed keys fail with a message that names the replacement tool. See [Upgrade to 1.0](https://4ster-light.github.io/sentinel/dev/operations/upgrade/).
+Removed keys fail with a message that names the replacement tool. See [Upgrade to 1.0](https://4ster-light.github.io/sentinel/latest/operations/upgrade/).
 
 ## Dashboard
 
@@ -329,17 +329,17 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for workflow rules and [ARCHITECTURE.md](
 
 Full documentation is hosted at [4ster-light.github.io/sentinel](https://4ster-light.github.io/sentinel/):
 
-- [Quick start](https://4ster-light.github.io/sentinel/dev/quickstart/)
-- [Tutorial: Run a local stack](https://4ster-light.github.io/sentinel/dev/tutorials/local-stack/)
-- [Tutorial: Move a service to systemd](https://4ster-light.github.io/sentinel/dev/tutorials/systemd-handoff/)
-- [Scope](https://4ster-light.github.io/sentinel/dev/operations/scope/)
-- [Upgrade to 1.0](https://4ster-light.github.io/sentinel/dev/operations/upgrade/)
-- [Processes](https://4ster-light.github.io/sentinel/dev/guide/processes/)
-- [Dashboard](https://4ster-light.github.io/sentinel/dev/guide/dashboard/)
-- [systemd handoff](https://4ster-light.github.io/sentinel/dev/guide/systemd/)
-- [Isolation boundaries](https://4ster-light.github.io/sentinel/dev/guide/isolation/)
-- [Configuration](https://4ster-light.github.io/sentinel/dev/reference/config/)
-- [CLI reference](https://4ster-light.github.io/sentinel/dev/reference/cli/)
+- [Quick start](https://4ster-light.github.io/sentinel/latest/quickstart/)
+- [Tutorial: Run a local stack](https://4ster-light.github.io/sentinel/latest/tutorials/local-stack/)
+- [Tutorial: Move a service to systemd](https://4ster-light.github.io/sentinel/latest/tutorials/systemd-handoff/)
+- [Scope](https://4ster-light.github.io/sentinel/latest/operations/scope/)
+- [Upgrade to 1.0](https://4ster-light.github.io/sentinel/latest/operations/upgrade/)
+- [Processes](https://4ster-light.github.io/sentinel/latest/guide/processes/)
+- [Dashboard](https://4ster-light.github.io/sentinel/latest/guide/dashboard/)
+- [systemd handoff](https://4ster-light.github.io/sentinel/latest/guide/systemd/)
+- [Isolation boundaries](https://4ster-light.github.io/sentinel/latest/guide/isolation/)
+- [Configuration](https://4ster-light.github.io/sentinel/latest/reference/config/)
+- [CLI reference](https://4ster-light.github.io/sentinel/latest/reference/cli/)
 
 ## License
 
