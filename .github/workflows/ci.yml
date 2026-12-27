@@ -31,3 +31,6 @@ jobs:
 
       - name: Check Fedora dependency floors
         run: nix develop -c just fedora-floors
+
+      - name: Build documentation strictly
+        run: nix develop -c just docs-check

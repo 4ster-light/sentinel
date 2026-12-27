@@ -94,3 +94,12 @@ jobs:
             args+=(--prerelease)
           fi
           gh release create "${args[@]}"
+
+  docs:
+    name: Publish versioned docs
+    needs: [build, github-release]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/docs.yml
+    with:
+      tag: ${{ github.ref_name }}
