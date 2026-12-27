@@ -59,7 +59,7 @@ After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory="/tmp/sentinel-handoff"
+WorkingDirectory=/tmp/sentinel-handoff
 ExecStart=/bin/sh -c "python3 -m http.server 8080"
 EnvironmentFile=/tmp/sentinel-handoff/api.env
 KillMode=control-group

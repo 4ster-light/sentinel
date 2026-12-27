@@ -77,7 +77,7 @@ class TestE2EV1Surface:
 
 			unit = runner.invoke(app, ["unit", "systemd", "app"])
 			assert unit.exit_code == 0, unit.output
-			assert f'WorkingDirectory="{work_dir}"' in unit.stdout
+			assert f"WorkingDirectory={work_dir}" in unit.stdout
 			assert f"EnvironmentFile={env_file}" in unit.stdout
 			assert "KillMode=control-group" in unit.stdout
 			assert "Restart=on-failure" in unit.stdout

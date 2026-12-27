@@ -21,7 +21,7 @@ def test_unit_systemd_output_is_plain_text(state: State, monkeypatch) -> None:
 	assert result.exit_code == 0, result.output
 	assert "\x1b" not in result.stdout
 	assert 'ExecStart=/bin/sh -c "echo hello"' in result.stdout
-	assert f'WorkingDirectory="{info.cwd}"' in result.stdout
+	assert f"WorkingDirectory={info.cwd}" in result.stdout
 	assert "KillMode=control-group" in result.stdout
 	assert "StandardOutput=journal" in result.stdout
 	assert "systemctl --user enable --now sentinel-service.service" in result.stdout

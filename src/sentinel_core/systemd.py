@@ -58,7 +58,7 @@ def _service_lines(
 		"",
 		"[Service]",
 		"Type=simple",
-		f"WorkingDirectory={_quote(info.cwd)}",
+		f"WorkingDirectory={_escape(info.cwd)}",
 		f"ExecStart=/bin/sh -c {_quote(info.cmd)}",
 	]
 	if info.env_file is not None:
