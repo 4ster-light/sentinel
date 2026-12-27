@@ -8,14 +8,14 @@ hide:
 
 <p class="kicker">Sentinel</p>
 
-# Un ejecutor de procesos local e independiente del lenguaje.
+# Un ejecutor de procesos local para cualquier lenguaje.
 
 <p class="lede">Inicia comandos en segundo plano en tu equipo, consulta sus registros rotados de stdout y stderr, agrupa procesos en grupos y clústeres, e imprime una unidad de usuario de systemd cuando un proceso deba persistir.</p>
 
-<div class="actions">
-<a href="quickstart.md" class="md-button md-button--primary">Empezar</a>
-<a href="tutorials/local-stack.md" class="text-link">Tutoriales</a>
-<a href="install.md" class="text-link">Instalar</a>
+<div class="actions" markdown>
+[Empezar](quickstart.md){ .md-button .md-button--primary }
+[Tutoriales](tutorials/local-stack.md){ .text-link }
+[Instalar](install.md){ .text-link }
 </div>
 
 <p class="meta">Linux · macOS · Python 3.14+ · GPL-3.0-or-later</p>
