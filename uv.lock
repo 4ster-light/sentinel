@@ -869,7 +869,7 @@ wheels = [
 
 [[package]]
 name = "sentinel-pm"
-version = "1.0.0rc2"
+version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "psutil" },

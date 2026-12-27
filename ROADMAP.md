@@ -19,8 +19,8 @@ Nix, devenv, containers or Prometheus. **Target:** Q4 2026
 - [x] Keep ports, manual clusters, groups, `up`, YAML and TOML, env files and secrets
 - [x] Load old state without a migration and drop removed sections on save
 - [x] Full test coverage and complete documentation
-- [ ] Real-world verification
-- [ ] Stable API and CLI
+- [x] Real-world verification
+- [x] Stable API and CLI
 
 ## Completed history
 

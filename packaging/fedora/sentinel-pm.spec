@@ -12,7 +12,7 @@
 %global archive_name sentinel-%{version}
 
 Name:           sentinel-pm
-Version:        1.0.0rc2
+Version:        1.0.0
 Release:        1%{?dist}
 Summary:        A lightweight, language-agnostic, local process runner for developers and DevOps
 
@@ -55,6 +55,8 @@ PYTHONPATH=%{buildroot}%{python3_sitelib} %pytest -o addopts= -o filterwarnings=
 %{_bindir}/sentinel
 
 %changelog
+* Sun Dec 27 2026 4ster-light <me@4ster.dev> - 1.0.0-1
+- Release 1.0.0: stable v1 CLI and API, trimmed scope, read-only Rich dashboard, systemd user unit handoff, version command and bilingual documentation site.
 * Sun Dec 27 2026 4ster-light <me@4ster.dev> - 1.0.0rc2-1
 - Update to 1.0.0rc2: mutation-testing hardening pass (92.18% kill rate), restored README hero/badges/TOC with live GitHub Pages docs links, and versioned mike documentation deployment.
 * Sat Dec 26 2026 4ster-light <me@4ster.dev> - 1.0.0rc1-1
