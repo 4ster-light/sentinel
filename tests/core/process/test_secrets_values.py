@@ -21,7 +21,7 @@ class TestSecretsAtStart:
 
 		info = spawn_process(f'printf %s "${{TOKEN}}" > {out}', name="sealed", secrets_file=str(secrets))
 
-		wait_for(lambda: out.exists())
+		wait_for(lambda: out.exists() and out.stat().st_size > 0)
 		assert out.read_text(encoding="utf-8") == "topsecret-value"
 		assert "${TOKEN}" in info.cmd
 
@@ -31,7 +31,7 @@ class TestSecretsAtStart:
 
 		info = spawn_process(f'printf %s "${{TOKEN}}" > {out}', name="sealed", secrets_file=str(secrets))
 
-		wait_for(lambda: out.exists())
+		wait_for(lambda: out.exists() and out.stat().st_size > 0)
 		raw_state = (state.store.state_dir / "state.json").read_text(encoding="utf-8")
 		assert "${TOKEN}" in raw_state
 		assert "topsecret-value" not in raw_state
@@ -45,7 +45,7 @@ class TestSecretsAtStart:
 
 		spawn_process(f'printf %s "${{SENTINEL_TEST_TOKEN}}" > {out}', name="sealed")
 
-		wait_for(lambda: out.exists())
+		wait_for(lambda: out.exists() and out.stat().st_size > 0)
 		assert out.read_text(encoding="utf-8") == "from-env"
 
 	def test_a_missing_name_fails_the_start(self, state: State):
@@ -62,11 +62,11 @@ class TestSecretsAtStart:
 		secrets = write_secrets(tmp_path)
 		out = tmp_path / "token.txt"
 		spawn_process(f'printf %s "${{TOKEN}}" > {out}; sleep 60', name="sealed", secrets_file=str(secrets))
-		wait_for(lambda: out.exists())
+		wait_for(lambda: out.exists() and out.stat().st_size > 0)
 		out.unlink()
 
 		restarted = restart_process(state, "sealed")
 
-		wait_for(lambda: out.exists())
+		wait_for(lambda: out.exists() and out.stat().st_size > 0)
 		assert restarted.secrets_file == str(secrets.resolve())
 		assert out.read_text(encoding="utf-8") == "topsecret-value"
