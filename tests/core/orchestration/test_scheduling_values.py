@@ -77,6 +77,23 @@ class TestStartOrder:
 
 		assert [p.name for p in start_order([web, db])] == ["db", "web"]
 
+	def test_multi_dependency_waits_for_all_prerequisites(self) -> None:
+		a = process("a")
+		b = process("b", ("a",))
+		c = process("c", ("a", "b"))
+
+		assert [p.name for p in start_order([c, b, a])] == ["a", "b", "c"]
+
+	def test_cycle_after_ready_node_reports_only_cycle(self) -> None:
+		root = process("root")
+		a = process("a", ("root", "b"))
+		b = process("b", ("a",))
+
+		with pytest.raises(DependencyError) as excinfo:
+			start_order([root, a, b])
+
+		assert str(excinfo.value) == "Dependency cycle: a -> b -> a"
+
 
 class TestStopOrder:
 	def test_reverses_the_start_order(self) -> None:
@@ -84,6 +101,12 @@ class TestStopOrder:
 		db = process("db")
 
 		assert [p.name for p in stop_order([db, web])] == ["web", "db"]
+
+	def test_ignores_missing_external_dependencies(self) -> None:
+		web = process("web", ("external",))
+		db = process("db")
+
+		assert [p.name for p in stop_order([web, db])] == ["db", "web"]
 
 	def test_cycle_falls_back_to_the_input_order(self) -> None:
 		a = process("a", ("b",))
@@ -95,6 +118,9 @@ class TestStopOrder:
 class TestFindCycle:
 	def test_returns_the_sorted_nodes_without_a_cycle(self) -> None:
 		assert _find_cycle({"b", "a"}, {"a": [], "b": []}) == ["a", "b"]
+
+	def test_skips_dependents_outside_the_node_set(self) -> None:
+		assert _find_cycle({"a", "b"}, {"a": ["outside", "b"], "b": ["a"], "outside": []}) == ["a", "b", "a"]
 
 
 class TestScaleSpec:

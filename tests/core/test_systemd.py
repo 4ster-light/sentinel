@@ -1,7 +1,5 @@
 """Tests for the systemd unit renderer"""
 
-from pathlib import Path
-
 import pytest
 
 from sentinel_core.models import ProcessInfo
@@ -39,16 +37,16 @@ class TestUnitName:
 		assert unit_name("web app/one") == "sentinel-web_app_one.service"
 
 	def test_rejects_an_empty_name(self) -> None:
-		with pytest.raises(ValueError, match="cannot be empty"):
+		with pytest.raises(ValueError, match=r"^Process or group name cannot be empty$"):
 			unit_name("   ")
 
 
 class TestSingleUnit:
-	def test_includes_handoff_and_service_settings(self) -> None:
+	def test_renders_exact_unit_with_escaping_and_env_files(self) -> None:
 		info = _process(
-			name="api",
-			cmd="python app.py --value $HOME && date +%s",
-			cwd="/srv/app",
+			name="apiX",
+			cmd='python "app\\X.py" --value $HOME && date +%s',
+			cwd="/srv/appX",
 			restart=True,
 			env_file="/srv/app.env",
 			secrets_file="/srv/secrets.env",
@@ -56,42 +54,62 @@ class TestSingleUnit:
 
 		unit = render_systemd_service(info)
 
-		assert "# sentinel-api.service" in unit
-		assert "#   sentinel stop api" in unit
-		assert "#   systemctl --user enable --now sentinel-api.service" in unit
-		assert 'WorkingDirectory="/srv/app"' in unit
-		assert 'ExecStart=/bin/sh -c "python app.py --value $$HOME && date +%%s"' in unit
-		assert "EnvironmentFile=/srv/app.env" in unit
-		assert "EnvironmentFile=/srv/secrets.env" in unit
-		assert "KillMode=control-group" in unit
-		assert "KillSignal=SIGTERM" in unit
-		assert "TimeoutStopSec=10" in unit
-		assert "StandardOutput=journal" in unit
-		assert "StandardError=journal" in unit
-		assert "Restart=on-failure" in unit
-		assert "WantedBy=default.target" in unit
+		expected = (
+			"# sentinel-apiX.service\n"
+			"# Stop the Sentinel-managed instance first:\n"
+			"#   sentinel stop apiX\n"
+			"# Then load and enable the unit:\n"
+			"#   systemctl --user daemon-reload\n"
+			"#   systemctl --user enable --now sentinel-apiX.service\n"
+			"\n"
+			"[Unit]\n"
+			"Description=Sentinel process: apiX\n"
+			"After=network.target\n"
+			"\n"
+			"[Service]\n"
+			"Type=simple\n"
+			'WorkingDirectory="/srv/appX"\n'
+			'ExecStart=/bin/sh -c "python \\"app\\\\X.py\\" --value $$HOME && date +%%s"\n'
+			"EnvironmentFile=/srv/app.env\n"
+			"EnvironmentFile=/srv/secrets.env\n"
+			"KillMode=control-group\n"
+			"KillSignal=SIGTERM\n"
+			"TimeoutStopSec=10\n"
+			"StandardOutput=journal\n"
+			"StandardError=journal\n"
+			"Restart=on-failure\n"
+			"\n"
+			"[Install]\n"
+			"WantedBy=default.target\n"
+		)
+		assert unit == expected
 
 	def test_without_restart_or_env_files(self) -> None:
 		unit = render_systemd_service(_process())
 
-		assert "Restart=no" in unit
+		assert "\nRestart=no\n" in unit
 		assert "EnvironmentFile=" not in unit
 
-	def test_rejects_newlines_in_the_command(self) -> None:
-		with pytest.raises(ValueError, match="newlines"):
-			render_systemd_service(_process(cmd="value\nExecStart=/bin/false"))
+	@pytest.mark.parametrize("bad_char", ["\n", "\r", "\0"])
+	def test_rejects_control_characters_in_fields(self, bad_char: str) -> None:
+		with pytest.raises(ValueError, match=r"^Unit fields cannot contain newlines or NUL bytes$"):
+			render_systemd_service(_process(cmd=f"value{bad_char}ExecStart=/bin/false"))
 
-	def test_rejects_newlines_in_the_working_directory(self) -> None:
-		with pytest.raises(ValueError, match="newlines"):
+	def test_rejects_newlines_in_working_directory_and_env_files(self) -> None:
+		with pytest.raises(ValueError, match=r"^Unit fields cannot contain newlines or NUL bytes$"):
 			render_systemd_service(_process(cwd="value\nExecStart=/bin/false"))
-
-	def test_rejects_newlines_in_the_env_file(self) -> None:
-		with pytest.raises(ValueError, match="newlines"):
+		with pytest.raises(ValueError, match=r"^Unit fields cannot contain newlines or NUL bytes$"):
 			render_systemd_service(_process(env_file="value\nExecStart=/bin/false"))
+		with pytest.raises(ValueError, match=r"^Unit fields cannot contain newlines or NUL bytes$"):
+			render_systemd_service(_process(secrets_file="value\nExecStart=/bin/false"))
+
+	def test_quotes_names_with_spaces_in_handoff_commands(self) -> None:
+		unit = render_systemd_service(_process(name="web app"))
+		assert "#   sentinel stop 'web app'\n" in unit
 
 
 class TestGroupUnit:
-	def test_renders_a_template_unit_and_target(self) -> None:
+	def test_renders_exact_template_unit_and_target(self) -> None:
 		members = [
 			_process(name="web-1", id=1),
 			_process(name="web-2", id=2),
@@ -99,32 +117,59 @@ class TestGroupUnit:
 
 		output = render_systemd_group("web", members)
 
-		assert "# sentinel-web@.service" in output
-		assert "# sentinel-web.target" in output
-		assert "#   sentinel group stop web" in output
-		assert "Description=Sentinel process group web: %i" in output
-		assert "Wants=sentinel-web@web-1.service sentinel-web@web-2.service" in output
-		target_section = output.split("# sentinel-web.target", 1)[1]
-		assert "[Install]\nWantedBy=default.target" in target_section
-
-	def test_quotes_names_with_spaces_in_handoff_commands(self) -> None:
-		unit = render_systemd_service(_process(name="web app"))
-		assert "#   sentinel stop 'web app'" in unit
+		expected = (
+			"# sentinel-web@.service\n"
+			"# Stop the Sentinel-managed instances first:\n"
+			"#   sentinel group stop web\n"
+			"# Then load and enable the target:\n"
+			"#   systemctl --user daemon-reload\n"
+			"#   systemctl --user enable --now sentinel-web.target\n"
+			"\n"
+			"[Unit]\n"
+			"Description=Sentinel process group web: %i\n"
+			"After=network.target\n"
+			"\n"
+			"[Service]\n"
+			"Type=simple\n"
+			'WorkingDirectory="/srv/app"\n'
+			'ExecStart=/bin/sh -c "python app.py"\n'
+			"KillMode=control-group\n"
+			"KillSignal=SIGTERM\n"
+			"TimeoutStopSec=10\n"
+			"StandardOutput=journal\n"
+			"StandardError=journal\n"
+			"Restart=no\n"
+			"\n"
+			"[Install]\n"
+			"WantedBy=default.target\n"
+			"\n"
+			"# sentinel-web.target\n"
+			"[Unit]\n"
+			"Description=Sentinel process group: web\n"
+			"Wants=sentinel-web@web-1.service sentinel-web@web-2.service\n"
+			"\n"
+			"[Install]\n"
+			"WantedBy=default.target\n"
+		)
+		assert output == expected
 
 	def test_rejects_an_empty_group(self) -> None:
-		with pytest.raises(ValueError, match="has no processes"):
+		with pytest.raises(ValueError, match=r"^Group 'web' has no processes$"):
 			render_systemd_group("web", [])
 
 	def test_rejects_mixed_commands_or_settings(self) -> None:
 		members = [_process(name="web-1"), _process(name="web-2", cmd="python other.py")]
 
-		with pytest.raises(ValueError, match="mixes commands or launch settings"):
+		with pytest.raises(
+			ValueError,
+			match=r"^Group 'web' mixes commands or launch settings that need separate units; run 'sentinel unit systemd <name>' for each process$",
+		):
 			render_systemd_group("web", members)
 
 	def test_rejects_duplicate_sanitised_instance_names(self) -> None:
 		members = [_process(name="web 1"), _process(name="web_1")]
 
-		with pytest.raises(ValueError, match="duplicate unit instance names"):
+		with pytest.raises(ValueError, match=r"^Group 'web' has duplicate unit instance names after sanitising$"):
 			render_systemd_group("web", members)
 
 	def test_group_cli_reads_recorded_members(self, state: State) -> None:
@@ -137,4 +182,3 @@ class TestGroupUnit:
 		output = render_systemd_group("web", state.get_processes_in_group("web"))
 
 		assert "sentinel-web@web-1.service" in output
-		assert Path("/srv/app") is not None

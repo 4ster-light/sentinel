@@ -90,7 +90,7 @@ class TestUp:
 			up.up(config=None)
 
 		assert excinfo.value.exit_code == 1
-		assert "No configuration file found" in err.getvalue()
+		assert err.getvalue().strip() == "✗ No configuration file found; pass --config FILE"
 
 	def test_reports_a_config_error(self, monkeypatch: pytest.MonkeyPatch) -> None:
 		_out, err = consoles(monkeypatch)
@@ -111,16 +111,20 @@ class TestUp:
 		started = info("api", 7)
 		monkeypatch.setattr(up, "load_config", lambda path: {})
 		monkeypatch.setattr(up, "load_state", lambda: cast(State, SimpleNamespace()))
+		received_paths: list[Path] = []
 		monkeypatch.setattr(
 			up,
 			"run_up",
-			lambda state, path, specs: report(
-				groups_created=["web"],
-				started=[started],
-				skipped_running=["db"],
-				conflicts=[("api", "other")],
-				failed=[("job", "boom")],
-				expected=["api"],
+			lambda state, path, specs: (
+				received_paths.append(path)
+				or report(
+					groups_created=["web"],
+					started=[started],
+					skipped_running=["db"],
+					conflicts=[("api", "other")],
+					failed=[("job", "boom")],
+					expected=["api"],
+				)
 			),
 		)
 		monkeypatch.setattr(up, "_not_running", lambda state, expected: [])
@@ -129,6 +133,7 @@ class TestUp:
 			up.up(config=Path("/tmp/sentinel.toml"))
 
 		assert excinfo.value.exit_code == 1
+		assert received_paths == [Path("/tmp/sentinel.toml")]
 
 		text = _out.getvalue() + err.getvalue()
 		assert "Created group web" in text

@@ -45,10 +45,15 @@ def fake_state(members: list[ProcessInfo]) -> State:
 class TestClusterMembers:
 	def test_filters_by_cluster_and_sorts_by_index(self) -> None:
 		state = fake_state(
-			[member("web-2", 2), member("web-1", 1), member("other", None, minimum=1, maximum=1, group_name="other")]
+			[
+				member("web-2", 2),
+				member("web-1", 1),
+				member("web-0", None),
+				member("other", None, minimum=1, maximum=1, group_name="other"),
+			]
 		)
 
-		assert [p.name for p in cluster_members(state, "web")] == ["web-1", "web-2"]
+		assert [p.name for p in cluster_members(state, "web")] == ["web-0", "web-1", "web-2"]
 
 	def test_reads_the_recorded_range(self) -> None:
 		members = [member("web-1", 1, minimum=2, maximum=4)]
@@ -148,3 +153,25 @@ class TestScaleCluster:
 
 		with pytest.raises(ValueError, match=r"allows 2-4 instances, not 5"):
 			scale_cluster(state, "web", 5)
+
+	def test_shrinks_with_force_and_fills_index_one_gap(self, monkeypatch: pytest.MonkeyPatch) -> None:
+		members = [member("web-2", 2, minimum=1, maximum=4), member("web-3", 3, minimum=1, maximum=4)]
+		state = fake_state(members)
+		stopped: list[tuple[int, bool]] = []
+		monkeypatch.setattr(
+			cluster,
+			"stop_process",
+			lambda state, ident, force=False: stopped.append((ident, force)) or members[-1],
+		)
+		started: list[tuple[str, int]] = []
+		monkeypatch.setattr(
+			cluster,
+			"_start_instance",
+			lambda state, template, name, index: started.append((name, index)) or member(name, index),
+		)
+
+		shrink = scale_cluster(state, "web", 1, force=True)
+		assert stopped == [(3, True)]
+		assert len(shrink.stopped) == 1
+		assert started == [("web-1", 1)]
+		assert [p.name for p in shrink.started] == ["web-1"]
