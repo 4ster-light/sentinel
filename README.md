@@ -273,7 +273,7 @@ group = "api"
 
 A top-level `secrets_file` names an env file. Its values join the environment of every process in the file. The state file keeps the reference, not the value.
 
-Removed keys fail with a message that names the replacement tool. See [docs/en/operations/upgrade.md](docs/en/operations/upgrade.md).
+Removed keys fail with a message that names the replacement tool. See [Upgrade to 1.0](https://4ster-light.github.io/sentinel/dev/operations/upgrade/).
 
 ## Dashboard
 
@@ -326,16 +326,19 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for workflow rules and [ARCHITECTURE.md](
 
 ## Documentation
 
-- [Tutorial: Run a local stack](docs/en/tutorials/local-stack.md)
-- [Tutorial: Move a service to systemd](docs/en/tutorials/systemd-handoff.md)
-- [Scope](docs/en/operations/scope.md)
-- [Upgrade to 1.0](docs/en/operations/upgrade.md)
-- [Processes](docs/en/guide/processes.md)
-- [Dashboard](docs/en/guide/dashboard.md)
-- [systemd handoff](docs/en/guide/systemd.md)
-- [Isolation boundaries](docs/en/guide/isolation.md)
-- [Configuration](docs/en/reference/config.md)
-- [CLI reference](docs/en/reference/cli.md)
+Full documentation is hosted at [4ster-light.github.io/sentinel](https://4ster-light.github.io/sentinel/):
+
+- [Quick start](https://4ster-light.github.io/sentinel/dev/quickstart/)
+- [Tutorial: Run a local stack](https://4ster-light.github.io/sentinel/dev/tutorials/local-stack/)
+- [Tutorial: Move a service to systemd](https://4ster-light.github.io/sentinel/dev/tutorials/systemd-handoff/)
+- [Scope](https://4ster-light.github.io/sentinel/dev/operations/scope/)
+- [Upgrade to 1.0](https://4ster-light.github.io/sentinel/dev/operations/upgrade/)
+- [Processes](https://4ster-light.github.io/sentinel/dev/guide/processes/)
+- [Dashboard](https://4ster-light.github.io/sentinel/dev/guide/dashboard/)
+- [systemd handoff](https://4ster-light.github.io/sentinel/dev/guide/systemd/)
+- [Isolation boundaries](https://4ster-light.github.io/sentinel/dev/guide/isolation/)
+- [Configuration](https://4ster-light.github.io/sentinel/dev/reference/config/)
+- [CLI reference](https://4ster-light.github.io/sentinel/dev/reference/cli/)
 
 ## License
 
